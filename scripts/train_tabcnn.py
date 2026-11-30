@@ -128,7 +128,7 @@ def main():
     results["mean"], results["std"] = mean, std
     json.dump({"args": vars(args), "results": results},
               open(out_dir / "results.json", "w"), indent=2)
-    print("\nOrtalama (" + ", ".join(results.keys() - {"mean", "std"}) + ")")
+    print("\nOrtalama (" + ", ".join(k for k in results if k.startswith("fold")) + ")")
     for k in KEYS:
         print(f"  {k:13s} {mean[k]:.3f} ± {std[k]:.3f}")
 
