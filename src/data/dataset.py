@@ -101,3 +101,30 @@ class GuitarSetDataset(Dataset):
         return {"cqt": torch.from_numpy(x)[None], "tab": torch.from_numpy(y),
                 "onset": torch.from_numpy(o), "mask": torch.from_numpy(mask),
                 "track_id": self.track_ids[i]}
+
+
+def load_context_frames(processed_dir, track_ids, context_frames=9, log_scale=False):
+    """Hızlı eğitim için: bütün kayıtları tek diziye yükler.
+
+    GuitarSetDataset(mode="context") her frame için Python'da pencere kestiği
+    için yavaştır. Bu fonksiyon her kaydı context_frames//2 kadar sıfırla
+    doldurup uç uca ekler; pencereler sonra GPU'da indeksle kesilir:
+        windows = cqt[centers[:, None] + offsets[None, :]]
+
+    Dönüş: cqt (N_toplam, n_bins), centers (N_frame,), tab (N_frame, 6),
+           track_slices {track_id: (başlangıç, bitiş)} (tab içindeki aralık)
+    """
+    half = context_frames // 2
+    cqts, centers, tabs, slices = [], [], [], {}
+    offset, n = 0, 0
+    for tid in track_ids:
+        d = np.load(Path(processed_dir) / f"{tid}.npz")
+        c = np.log1p(d["cqt"]) if log_scale else d["cqt"]
+        T = len(c)
+        cqts.append(np.pad(c, ((half, half), (0, 0))).astype(np.float32))
+        centers.append(offset + half + np.arange(T))
+        tabs.append(d["tab"].astype(np.int64))
+        slices[tid] = (n, n + T)
+        offset += T + 2 * half
+        n += T
+    return (np.concatenate(cqts), np.concatenate(centers), np.concatenate(tabs), slices)
