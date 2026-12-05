@@ -62,3 +62,37 @@ Gözlemler:
 - RNN'siz model frame pitch F'de biraz daha yüksek ama TDR'si en düşük (0.901): bağlam
   olmadan doğru teli seçmek zorlaşıyor. Tel seçimini daha da iyileştirmek playability
   loss ve Viterbi el hareketi çözümlemesinin (proposal'daki sonraki adımlar) hedefi.
+
+## Playability loss (proposal, katkı 1)
+
+`python scripts/train_crnn.py --play-weight 5 --name crnn_play5` · kod: [src/models/losses.py](../src/models/losses.py).
+Bir frame'de iki telde basılı perdeler 4'ten fazla perde ayrıksa (bir el 5 perdeyi kapsar)
+beklenen aşım kadar ceza; açık teller ceza almaz. Ağırlık fold 5'in **doğrulama** setinde
+denendi (0 / 1 / 5). 1 ve 5 doğrulamada eşit çıktı (tab F 0.793 / 0.792), bu yüzden ikisi
+de 6 fold'da eğitildi. Ham sayılar: [crnn_play1.json](crnn_play1.json), [crnn_play5.json](crnn_play5.json).
+
+Çalınabilirlik ölçüleri ([src/eval/playability.py](../src/eval/playability.py)):
+- **El açıklığı içinde**: en az iki basılı perdesi olan frame'lerden, perde farkı ≤ 4 olanların oranı.
+- **El hareketi**: el pozisyonunun (basılı en düşük perde) saniyede ortalama kayması, perde/sn.
+  İnsan tablarına ne kadar yakınsa o kadar iyi; çok yüksek değer titreyen çıktı demek.
+
+| Model | Tab F | TDR | Nota tab F | El açıklığı içinde | El hareketi (perde/sn) |
+|---|---|---|---|---|---|
+| GuitarSet insan tabları (referans) | – | – | – | 0.967 | 3.68 |
+| TabCNN | 0.746 ± .042 | 0.898 | 0.581 | 0.885 ± .027 | 6.72 |
+| CRNN, RNN yok | 0.776 ± .035 | 0.901 | 0.590 | 0.860 ± .059 | 7.67 |
+| CRNN, onset head yok | 0.778 ± .037 | 0.924 | 0.641 | 0.882 ± .050 | 3.91 |
+| CRNN | 0.775 ± .043 | 0.917 | 0.666 | 0.892 ± .026 | 4.05 |
+| CRNN + playability loss (w=1) | 0.766 ± .047 | 0.915 | 0.656 | 0.944 ± .019 | 3.85 |
+| **CRNN + playability loss (w=5)** | **0.777 ± .031** | **0.937** | **0.670** | **0.971 ± .011** | **3.70** |
+
+Gözlemler:
+- w=5 ile çalınamaz akor oranı %10.8'den %2.9'a iniyor; insan tablarıyla (%3.3) aynı
+  seviyeye geliyor. El hareketi de insan tablarına neredeyse eşit (3.70 / 3.68).
+- Doğruluk düşmüyor: tab F aynı (0.777 / 0.775), TDR +0.020, tab precision 0.791 → 0.805.
+  Ceza ağı perdeyi değil **teli** değiştirmeye itiyor; yani doğru perdeyi daha doğru
+  pozisyonda buluyor. Fold'lar arası std de küçülüyor (0.043 → 0.031).
+- w=1 daha gürültülü (fold 3'te 0.715). Tek seed ile eğitildiği için ±0.01'lik farklar
+  anlamlı sayılmamalı; kesin sonuç için birkaç seed gerekir.
+- RNN'siz model hem en az çalınabilir hem en çok titreyen model: bağlam olmadan her frame
+  ayrı karar veriyor.

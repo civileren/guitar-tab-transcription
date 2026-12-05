@@ -9,6 +9,7 @@ Kullanım:
   python scripts/train_crnn.py --folds 5 --epochs 3  # hızlı deneme
   python scripts/train_crnn.py --no-rnn --name cnn_only         # ablation
   python scripts/train_crnn.py --onset-weight 0 --name no_onset # ablation
+  python scripts/train_crnn.py --play-weight 1 --name crnn_play  # playability loss
 
 Çıktı: runs/<name>/<zaman>/  (fold<k>.pt, fold<k>_pred.npz, results.json)
 """
@@ -27,10 +28,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from src.data.dataset import split_track_ids  # noqa: E402
 from src.eval.metrics import frame_metrics, note_metrics  # noqa: E402
+from src.eval.playability import playability  # noqa: E402
 from src.models.crnn import CRNN  # noqa: E402
+from src.models.losses import playability_loss  # noqa: E402
 
 KEYS = ["pitch_p", "pitch_r", "pitch_f", "tab_p", "tab_r", "tab_f", "tdr",
-        "note_pitch_f", "note_tab_f"]
+        "note_pitch_f", "note_tab_f", "span_ok", "move_per_sec"]
 
 
 def load_tracks(ids, device):
@@ -85,6 +88,9 @@ def evaluate(preds, tracks, sr, hop, with_notes=True, use_onset=True):
                               gt_onset=t["onset"].cpu().numpy()) for t in tracks]
         res["note_pitch_f"] = float(np.mean([n["note_pitch_f"] for n in notes]))
         res["note_tab_f"] = float(np.mean([n["note_tab_f"] for n in notes]))
+    play = [playability(preds[t["id"]][0], sr, hop) for t in tracks]
+    res["span_ok"] = float(np.mean([q["span_ok"] for q in play]))
+    res["move_per_sec"] = float(np.mean([q["move_per_sec"] for q in play]))
     return res
 
 
@@ -117,6 +123,8 @@ def run_fold(test_player, args, sr, hop, out_dir, device):
             loss = 6 * ce(tab.reshape(-1, 21), y.reshape(-1))
             if args.onset_weight > 0:
                 loss = loss + args.onset_weight * bce(onset, o)
+            if args.play_weight > 0:
+                loss = loss + args.play_weight * playability_loss(tab)
             opt.zero_grad()
             loss.backward()
             nn.utils.clip_grad_norm_(model.parameters(), 5.0)
@@ -125,10 +133,11 @@ def run_fold(test_player, args, sr, hop, out_dir, device):
         v = evaluate(predict(model, val), val, sr, hop, with_notes=False)
         mark = ""
         if v["tab_f"] > best:
-            best, best_ep, mark = v["tab_f"], ep, " *"
+            best, best_ep, best_val, mark = v["tab_f"], ep, v, " *"
             torch.save(model.state_dict(), ckpt)
         print(f"[fold {test_player}] epoch {ep} loss {tot / steps:.3f} "
-              f"val tab_f {v['tab_f']:.3f} ({time.time() - t0:.0f} sn){mark}", flush=True)
+              f"val tab_f {v['tab_f']:.3f} span_ok {v['span_ok']:.3f} "
+              f"({time.time() - t0:.0f} sn){mark}", flush=True)
         if ep - best_ep >= args.patience:
             break
 
@@ -137,6 +146,7 @@ def run_fold(test_player, args, sr, hop, out_dir, device):
     preds = predict(model, test)
     res = evaluate(preds, test, sr, hop, use_onset=args.onset_weight > 0)
     res["best_epoch"] = best_ep
+    res["val"] = best_val    # ağırlık seçimi test değil doğrulama üzerinden yapılır
     np.savez_compressed(out_dir / f"fold{test_player}_pred.npz",
                         **{k: v[0].astype(np.int8) for k, v in preds.items()},
                         **{f"{k}__onset": v[1] for k, v in preds.items()})
@@ -156,6 +166,7 @@ def main():
     ap.add_argument("--steps-per-epoch", type=int, default=500)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--onset-weight", type=float, default=1.0)
+    ap.add_argument("--play-weight", type=float, default=0.0)
     ap.add_argument("--no-rnn", action="store_true")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
