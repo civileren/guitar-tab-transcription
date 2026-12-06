@@ -96,3 +96,43 @@ Gözlemler:
   anlamlı sayılmamalı; kesin sonuç için birkaç seed gerekir.
 - RNN'siz model hem en az çalınabilir hem en çok titreyen model: bağlam olmadan her frame
   ayrı karar veriyor.
+
+## El hareketi dikkate alan Viterbi çözümleme (proposal, katkı 2)
+
+`python scripts/decode_viterbi.py runs/<model>/<zaman>` · kod: [src/decode/viterbi.py](../src/decode/viterbi.py).
+Çalınan perdeler argmax'tan alınır; bunların hangi telde çalınacağı bütün kayıt boyunca
+dinamik programlamayla seçilir. Skor = ağın log-olasılığı − λ · |el pozisyonu farkı|.
+λ = 0 argmax ile birebir aynıdır (kontrol edildi). λ, 6 fold'un **doğrulama** kayıtlarında
+tab F'ye göre seçildi ({0, 1, 2, 5, 10, 20, 50}). Ham sayılar: `*_viterbi.json`.
+
+| Model | Çözümleme | Tab F | TDR | Nota tab F | El açıklığı içinde | El hareketi (perde/sn) |
+|---|---|---|---|---|---|---|
+| CRNN, RNN yok | argmax | 0.776 | 0.901 | 0.590 | 0.860 | 7.67 |
+| CRNN, RNN yok | Viterbi (λ=1) | 0.776 | 0.902 | 0.597 | 0.859 | **6.28** |
+| CRNN | argmax = Viterbi (seçilen λ=0) | 0.775 | 0.917 | 0.666 | 0.892 | 4.05 |
+| CRNN + playability loss | argmax | 0.777 | 0.937 | 0.670 | 0.971 | 3.70 |
+| CRNN + playability loss | Viterbi (λ=1) | 0.777 | 0.937 | 0.670 | 0.971 | 3.62 |
+| GuitarSet insan tabları | – | – | – | – | 0.967 | 3.68 |
+
+Doğrulamada λ'nın etkisi (CRNN + playability loss, 6 fold ortalaması):
+
+| λ | 0 | 1 | 2 | 5 | 10 | 20 | 50 |
+|---|---|---|---|---|---|---|---|
+| Tab F | 0.797 | 0.797 | 0.797 | 0.797 | 0.797 | 0.797 | 0.794 |
+| Nota tab F | 0.613 | 0.613 | 0.613 | 0.613 | 0.611 | 0.608 | 0.601 |
+| El hareketi | 2.93 | 2.90 | 2.86 | 2.79 | 2.70 | 2.58 | 2.39 |
+
+Gözlemler (olumsuz sonuç, dürüstçe):
+- Viterbi **doğruluğu artırmıyor**. El hareketini azaltıyor, ama λ büyüdükçe tab F ve nota
+  tab F hafifçe düşüyor; doğrulamada seçilen λ küçük kalıyor (0 veya 1).
+- Sebep: ağ çok emin (doğru aday ile ikinci aday arasındaki log-olasılık farkı medyanda
+  ~13–17), ve BiGRU zaten zamansal tutarlılık sağlıyor. Viterbi'nin düzelteceği zıplama
+  pek kalmıyor.
+- Bağlamı olmayan modelde (RNN yok) etkisi belirgin: el hareketi %18 azalıyor (7.67 → 6.28),
+  nota tab F +0.007. Yani yöntem çalışıyor, ama BiGRU + playability loss aynı işi zaten
+  büyük ölçüde yapıyor.
+- Zamansal tutarlılık için en büyük katkı RNN'den (el hareketi 7.67 → 4.05), çalınabilirlik
+  için en büyük katkı playability loss'tan geliyor (el açıklığı 0.892 → 0.971).
+- Viterbi'nin daha faydalı olabileceği yerler: ağın daha az emin olduğu kayıtlar (ör.
+  telefon kayıtları, proposal'daki robustness testi) ve emission'ların sıcaklıkla
+  yumuşatılması. İkisi de sonraki adımlarda denenebilir.
