@@ -136,3 +136,41 @@ Gözlemler (olumsuz sonuç, dürüstçe):
 - Viterbi'nin daha faydalı olabileceği yerler: ağın daha az emin olduğu kayıtlar (ör.
   telefon kayıtları, proposal'daki robustness testi) ve emission'ların sıcaklıkla
   yumuşatılması. İkisi de sonraki adımlarda denenebilir.
+
+## Augmentation ve simüle telefon koşulu (proposal: robustness)
+
+Augmentation ([src/data/augment.py](../src/data/augment.py)), ses dalgası üzerinde ve CQT'den önce:
+oda yankısı (%50 olasılık, RT60 0.2–1.0 sn), telefon mikrofonu (%50; bant 100–400 Hz ile
+3–9 kHz arası, hafif doyma), renkli gürültü (%70; beyaz/pembe/kahverengi, SNR 10–35 dB) ve
+ses seviyesi (×0.1–1). Her eğitim kaydının 2 augment edilmiş kopyası bir kere hesaplanır
+(`python scripts/make_augmented.py --mode train`); eğitim örneklerinin yarısı bunlardan gelir.
+Doğrulama ve temiz test hiç augment edilmez.
+
+**Telefon koşulu (simüle)**: aynı test kayıtları, sabit bozulma: RT60 0.6 sn yankı,
+200–5000 Hz bant + doyma, pembe gürültü 15 dB SNR, kısık ses (`--mode phone`,
+`python scripts/eval_phone.py`). Ham sayılar: `*_phone.json`, [crnn_play5_aug.json](crnn_play5_aug.json).
+
+| Model | Koşul | Pitch F | Tab F | TDR | Nota tab F | El açıklığı içinde | El hareketi |
+|---|---|---|---|---|---|---|---|
+| TabCNN | temiz | 0.824 | 0.746 | 0.898 | 0.581 | 0.885 | 6.72 |
+| TabCNN | telefon | 0.618 | 0.530 | 0.848 | 0.420 | 0.928 | 7.40 |
+| CRNN | temiz | 0.840 | 0.775 | 0.917 | 0.666 | 0.892 | 4.05 |
+| CRNN | telefon | 0.704 | 0.569 | 0.796 | 0.484 | 0.832 | 4.73 |
+| CRNN + playability loss | temiz | 0.827 | 0.777 | 0.937 | 0.670 | 0.971 | 3.70 |
+| CRNN + playability loss | telefon | 0.671 | 0.556 | 0.822 | 0.475 | 0.954 | 3.86 |
+| **CRNN + playability loss + augmentation** | temiz | 0.829 | 0.775 ± .041 | 0.932 | 0.672 | 0.978 | 3.62 |
+| **CRNN + playability loss + augmentation** | telefon | **0.780** | **0.701 ± .041** | **0.896** | **0.586** | **0.981** | **3.65** |
+
+Telefon koşulunda fold başına tab F (augmentation'lı): 0.617, 0.742, 0.728, 0.703, 0.693, 0.722.
+
+Gözlemler:
+- Augmentation'sız bütün modeller telefon koşulunda tab F'de 0.2'den fazla kaybediyor.
+- Augmentation bu kaybın yaklaşık üçte ikisini geri kazandırıyor (0.556 → 0.701, kalan
+  fark temize göre −0.074) ve temiz veride bedeli yok (0.777 → 0.775, std içinde).
+- Çalınabilirlik bozuk seste de korunuyor (el açıklığı 0.981, hareket insan tablarına yakın).
+  Augmentation'sız playability loss modeli de telefon koşulunda çalınabilir kalıyor (0.954);
+  CRNN'de ise 0.832'ye düşüyor.
+- **Önemli sınırlama:** telefon koşulu, eğitimdeki augmentation'larla aynı türden simüle
+  edilmiş bozulmalardan oluşuyor (parametreler eğitim aralığının içinde). Bu yüzden 0.701
+  iyimser bir tahmin. Gerçek etki için proposal'daki gibi kendi telefonlarımızla
+  kaydedilmiş, elle tablanmış klipler gerekiyor.

@@ -10,6 +10,8 @@ Kullanım:
   python scripts/train_crnn.py --no-rnn --name cnn_only         # ablation
   python scripts/train_crnn.py --onset-weight 0 --name no_onset # ablation
   python scripts/train_crnn.py --play-weight 1 --name crnn_play  # playability loss
+  python scripts/train_crnn.py --aug 0.5 --name crnn_aug          # augmentation
+                                 (önce: python scripts/make_augmented.py --mode train)
 
 Çıktı: runs/<name>/<zaman>/  (fold<k>.pt, fold<k>_pred.npz, results.json)
 """
@@ -32,16 +34,20 @@ from src.eval.playability import playability  # noqa: E402
 from src.models.crnn import CRNN  # noqa: E402
 from src.models.losses import playability_loss  # noqa: E402
 
+AUG_DIR = ROOT / "data/processed_aug"
+PHONE_DIR = ROOT / "data/processed_phone"
 KEYS = ["pitch_p", "pitch_r", "pitch_f", "tab_p", "tab_r", "tab_f", "tdr",
         "note_pitch_f", "note_tab_f", "span_ok", "move_per_sec"]
 
 
-def load_tracks(ids, device):
+def load_tracks(ids, device, cqt_dir=None, suffix=""):
+    """cqt_dir verilirse CQT oradan (augment edilmiş / telefon), etiketler her zaman temizden."""
     out = []
     for tid in ids:
         d = np.load(ROOT / "data/processed" / f"{tid}.npz")
+        cqt = np.load(Path(cqt_dir) / f"{tid}{suffix}.npz")["cqt"] if cqt_dir else d["cqt"]
         out.append({"id": tid,
-                    "cqt": torch.from_numpy(np.log1p(d["cqt"])).to(device),
+                    "cqt": torch.from_numpy(np.log1p(cqt)).to(device),
                     "tab": torch.from_numpy(d["tab"].astype(np.int64)).to(device),
                     "onset": torch.from_numpy(d["onset"].astype(np.float32)).to(device)})
     return out
@@ -102,6 +108,14 @@ def run_fold(test_player, args, sr, hop, out_dir, device):
     test_ids = split_track_ids(processed, "test", test_player)
     train, val = load_tracks(train_ids, device), load_tracks(val_ids, device)
     lengths = torch.tensor([float(len(t["tab"])) for t in train])
+    if args.aug > 0:
+        # augment edilmiş kopyalar ek "kayıtlar" olarak eklenir; örneklerin args.aug
+        # kadarı bunlardan gelir. Doğrulama ve test temiz kalır.
+        copies = [load_tracks(train_ids, device, AUG_DIR, f"__a{k}")
+                  for k in range(args.aug_copies)]
+        lengths = torch.cat([lengths * (1 - args.aug)] +
+                            [lengths * args.aug / args.aug_copies] * args.aug_copies)
+        train = train + [t for c in copies for t in c]
     print(f"[fold {test_player}] eğitim {len(train)} kayıt, doğrulama {len(val)}, "
           f"test {len(test_ids)}", flush=True)
 
@@ -147,6 +161,10 @@ def run_fold(test_player, args, sr, hop, out_dir, device):
     res = evaluate(preds, test, sr, hop, use_onset=args.onset_weight > 0)
     res["best_epoch"] = best_ep
     res["val"] = best_val    # ağırlık seçimi test değil doğrulama üzerinden yapılır
+    if PHONE_DIR.exists():   # simüle telefon koşulu (aynı test kayıtları)
+        phone = load_tracks(test_ids, device, PHONE_DIR)
+        res["phone"] = evaluate(predict(model, phone), phone, sr, hop,
+                                use_onset=args.onset_weight > 0)
     np.savez_compressed(out_dir / f"fold{test_player}_pred.npz",
                         **{k: v[0].astype(np.int8) for k, v in preds.items()},
                         **{f"{k}__onset": v[1] for k, v in preds.items()})
@@ -167,6 +185,9 @@ def main():
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--onset-weight", type=float, default=1.0)
     ap.add_argument("--play-weight", type=float, default=0.0)
+    ap.add_argument("--aug", type=float, default=0.0,
+                    help="eğitim örneklerinin augment edilmiş kopyalardan gelme oranı")
+    ap.add_argument("--aug-copies", type=int, default=2)
     ap.add_argument("--no-rnn", action="store_true")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
@@ -186,11 +207,15 @@ def main():
     folds = list(results.values())
     results["mean"] = {k: float(np.mean([r[k] for r in folds])) for k in KEYS}
     results["std"] = {k: float(np.std([r[k] for r in folds])) for k in KEYS}
+    if all("phone" in r for r in folds):
+        results["phone_mean"] = {k: float(np.mean([r["phone"][k] for r in folds])) for k in KEYS}
+        results["phone_std"] = {k: float(np.std([r["phone"][k] for r in folds])) for k in KEYS}
     json.dump({"args": vars(args), "results": results},
               open(out_dir / "results.json", "w"), indent=2)
     print("\nOrtalama (" + ", ".join(k for k in results if k.startswith("fold")) + ")")
     for k in KEYS:
-        print(f"  {k:13s} {results['mean'][k]:.3f} ± {results['std'][k]:.3f}")
+        print(f"  {k:13s} {results['mean'][k]:.3f} ± {results['std'][k]:.3f}"
+              + (f"   telefon {results['phone_mean'][k]:.3f}" if "phone_mean" in results else ""))
 
 
 if __name__ == "__main__":
