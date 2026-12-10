@@ -1,0 +1,300 @@
+{
+ "title": "A\u00e7\u0131k akorlar (Sol, Do, Re, Mi min\u00f6r), 2 tur",
+ "bpm": 60,
+ "notes": [
+  {
+   "onset": 0.0,
+   "offset": 4.0,
+   "string": 0,
+   "fret": 3,
+   "pitch": 43
+  },
+  {
+   "onset": 0.0,
+   "offset": 4.0,
+   "string": 1,
+   "fret": 2,
+   "pitch": 47
+  },
+  {
+   "onset": 0.0,
+   "offset": 4.0,
+   "string": 2,
+   "fret": 0,
+   "pitch": 50
+  },
+  {
+   "onset": 0.0,
+   "offset": 4.0,
+   "string": 3,
+   "fret": 0,
+   "pitch": 55
+  },
+  {
+   "onset": 0.0,
+   "offset": 4.0,
+   "string": 4,
+   "fret": 0,
+   "pitch": 59
+  },
+  {
+   "onset": 0.0,
+   "offset": 4.0,
+   "string": 5,
+   "fret": 3,
+   "pitch": 67
+  },
+  {
+   "onset": 4.0,
+   "offset": 8.0,
+   "string": 1,
+   "fret": 3,
+   "pitch": 48
+  },
+  {
+   "onset": 4.0,
+   "offset": 8.0,
+   "string": 2,
+   "fret": 2,
+   "pitch": 52
+  },
+  {
+   "onset": 4.0,
+   "offset": 8.0,
+   "string": 3,
+   "fret": 0,
+   "pitch": 55
+  },
+  {
+   "onset": 4.0,
+   "offset": 8.0,
+   "string": 4,
+   "fret": 1,
+   "pitch": 60
+  },
+  {
+   "onset": 4.0,
+   "offset": 8.0,
+   "string": 5,
+   "fret": 0,
+   "pitch": 64
+  },
+  {
+   "onset": 8.0,
+   "offset": 12.0,
+   "string": 2,
+   "fret": 0,
+   "pitch": 50
+  },
+  {
+   "onset": 8.0,
+   "offset": 12.0,
+   "string": 3,
+   "fret": 2,
+   "pitch": 57
+  },
+  {
+   "onset": 8.0,
+   "offset": 12.0,
+   "string": 4,
+   "fret": 3,
+   "pitch": 62
+  },
+  {
+   "onset": 8.0,
+   "offset": 12.0,
+   "string": 5,
+   "fret": 2,
+   "pitch": 66
+  },
+  {
+   "onset": 12.0,
+   "offset": 16.0,
+   "string": 0,
+   "fret": 0,
+   "pitch": 40
+  },
+  {
+   "onset": 12.0,
+   "offset": 16.0,
+   "string": 1,
+   "fret": 2,
+   "pitch": 47
+  },
+  {
+   "onset": 12.0,
+   "offset": 16.0,
+   "string": 2,
+   "fret": 2,
+   "pitch": 52
+  },
+  {
+   "onset": 12.0,
+   "offset": 16.0,
+   "string": 3,
+   "fret": 0,
+   "pitch": 55
+  },
+  {
+   "onset": 12.0,
+   "offset": 16.0,
+   "string": 4,
+   "fret": 0,
+   "pitch": 59
+  },
+  {
+   "onset": 12.0,
+   "offset": 16.0,
+   "string": 5,
+   "fret": 0,
+   "pitch": 64
+  },
+  {
+   "onset": 16.0,
+   "offset": 20.0,
+   "string": 0,
+   "fret": 3,
+   "pitch": 43
+  },
+  {
+   "onset": 16.0,
+   "offset": 20.0,
+   "string": 1,
+   "fret": 2,
+   "pitch": 47
+  },
+  {
+   "onset": 16.0,
+   "offset": 20.0,
+   "string": 2,
+   "fret": 0,
+   "pitch": 50
+  },
+  {
+   "onset": 16.0,
+   "offset": 20.0,
+   "string": 3,
+   "fret": 0,
+   "pitch": 55
+  },
+  {
+   "onset": 16.0,
+   "offset": 20.0,
+   "string": 4,
+   "fret": 0,
+   "pitch": 59
+  },
+  {
+   "onset": 16.0,
+   "offset": 20.0,
+   "string": 5,
+   "fret": 3,
+   "pitch": 67
+  },
+  {
+   "onset": 20.0,
+   "offset": 24.0,
+   "string": 1,
+   "fret": 3,
+   "pitch": 48
+  },
+  {
+   "onset": 20.0,
+   "offset": 24.0,
+   "string": 2,
+   "fret": 2,
+   "pitch": 52
+  },
+  {
+   "onset": 20.0,
+   "offset": 24.0,
+   "string": 3,
+   "fret": 0,
+   "pitch": 55
+  },
+  {
+   "onset": 20.0,
+   "offset": 24.0,
+   "string": 4,
+   "fret": 1,
+   "pitch": 60
+  },
+  {
+   "onset": 20.0,
+   "offset": 24.0,
+   "string": 5,
+   "fret": 0,
+   "pitch": 64
+  },
+  {
+   "onset": 24.0,
+   "offset": 28.0,
+   "string": 2,
+   "fret": 0,
+   "pitch": 50
+  },
+  {
+   "onset": 24.0,
+   "offset": 28.0,
+   "string": 3,
+   "fret": 2,
+   "pitch": 57
+  },
+  {
+   "onset": 24.0,
+   "offset": 28.0,
+   "string": 4,
+   "fret": 3,
+   "pitch": 62
+  },
+  {
+   "onset": 24.0,
+   "offset": 28.0,
+   "string": 5,
+   "fret": 2,
+   "pitch": 66
+  },
+  {
+   "onset": 28.0,
+   "offset": 32.0,
+   "string": 0,
+   "fret": 0,
+   "pitch": 40
+  },
+  {
+   "onset": 28.0,
+   "offset": 32.0,
+   "string": 1,
+   "fret": 2,
+   "pitch": 47
+  },
+  {
+   "onset": 28.0,
+   "offset": 32.0,
+   "string": 2,
+   "fret": 2,
+   "pitch": 52
+  },
+  {
+   "onset": 28.0,
+   "offset": 32.0,
+   "string": 3,
+   "fret": 0,
+   "pitch": 55
+  },
+  {
+   "onset": 28.0,
+   "offset": 32.0,
+   "string": 4,
+   "fret": 0,
+   "pitch": 59
+  },
+  {
+   "onset": 28.0,
+   "offset": 32.0,
+   "string": 5,
+   "fret": 0,
+   "pitch": 64
+  }
+ ]
+}
