@@ -23,3 +23,7 @@ venv/
 .vscode/
 .idea/
 .DS_Store
+.venv-*/
+
+# Paylaşılan final model (scripts/transcribe.py varsayılanı)
+!models/**/*.pt
