@@ -40,4 +40,16 @@ Model: `models/crnn_play5_aug` (CRNN + playability loss + augmentation, 6 modeli
 ortalaması). Ritim 4/4 ve 16'lık ızgaraya yuvarlanır. Tempo tahmini bazen gerçek
 tempoyu iki katı ya da yarısı bulur; bu durumda `--bpm` verin.
 
+## Web demo
+
+```
+python demo/app.py
+```
+
+Tarayıcıda http://127.0.0.1:7860 açın (sadece bu bilgisayardan erişilir). Kayıt yükleyin ya da
+"Örnek kayıtla dene"ye basın: nota + tab çizilir, "Tabı çal" ile modelin bulduğu notalar
+çalınır, orijinal kayıtla karşılaştırılabilir, MusicXML ve metin tab indirilebilir.
+m4a gibi biçimler için ffmpeg gerekir. Nota çizimi ve çalma için alphaTab (CDN) kullanılır,
+bu yüzden sayfa internet bağlantısı ister.
+
 Deney sonuçları: [results/README.md](results/README.md).

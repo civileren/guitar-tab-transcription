@@ -8,3 +8,4 @@ mir_eval
 pyyaml
 tqdm
 matplotlib
+flask>=3.0

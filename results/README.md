@@ -174,3 +174,41 @@ Gözlemler:
   edilmiş bozulmalardan oluşuyor (parametreler eğitim aralığının içinde). Bu yüzden 0.701
   iyimser bir tahmin. Gerçek etki için proposal'daki gibi kendi telefonlarımızla
   kaydedilmiş, elle tablanmış klipler gerekiyor.
+
+## Seed tekrarları (3 seed × 6 fold)
+
+CRNN, iki ablation ve playability loss modeli 3 farklı seed ile (0, 1, 2) yeniden
+eğitildi. Bütün çalıştırmalar `scripts/eval_predictions.py` ile aynı metrik koduyla
+değerlendirildi (onset'siz modelde `--ignore-onset`). Değerler: her seed'in 6 fold
+ortalaması, sonra 3 seed'in ortalaması ± seed'ler arası std. Ham sayılar:
+`seeds_summary.json`.
+
+| Model | Tab F | TDR | Note tab F | El açıklığı ≤4 | Hareket/sn |
+|---|---|---|---|---|---|
+| CRNN | 0.774 ± .007 | 0.919 ± .007 | 0.659 ± .012 | 0.889 ± .003 | 3.99 ± .05 |
+| Onset head'siz | 0.777 ± .001 | 0.923 ± .002 | 0.643 ± .002 | 0.886 ± .004 | 3.88 ± .03 |
+| Sadece CNN (RNN'siz) | 0.775 ± .003 | 0.901 ± .002 | 0.589 ± .002 | 0.848 ± .012 | 7.66 ± .06 |
+| CRNN + playability loss (w=5) | 0.774 ± .003 | **0.933 ± .004** | **0.667 ± .003** | **0.972 ± .001** | **3.71 ± .01** |
+
+CRNN'e göre eşleştirilmiş farklar (aynı seed ve fold, n = 18; p: eşleştirilmiş t-testi):
+
+| Karşılaştırma | Tab F | TDR | Note tab F | El açıklığı | Hareket/sn |
+|---|---|---|---|---|---|
+| Onset head'siz − CRNN | +0.003 (p=.30) | +0.004 (p=.22) | **−0.016 (p=.002)** | −0.003 (p=.76) | −0.11 (p=.01) |
+| Sadece CNN − CRNN | +0.001 (p=.77) | **−0.018 (p<.001)** | **−0.071 (p<.001)** | **−0.041 (p=.003)** | **+3.67 (p<.001)** |
+| Playability loss − CRNN | −0.001 (p=.85) | **+0.014 (p=.003)** | +0.007 (p=.20) | **+0.083 (p<.001)** | **−0.28 (p<.001)** |
+
+Gözlemler:
+- Frame düzeyinde tab F'de modeller arasında anlamlı fark yok (hepsi 0.774–0.777).
+  Farklar tel seçiminde, nota düzeyinde ve çalınabilirlikte ortaya çıkıyor.
+- **BiGRU (zamansal bağlam)** en sağlam katkı: çıkarılınca TDR, note tab F ve el
+  açıklığı düşüyor, el hareketi neredeyse iki katına çıkıyor (18 karşılaştırmanın
+  18'inde).
+- **Onset head**, nota düzeyinde F'yi 0.016 artırıyor (18'in 16'sında); frame metriklerine
+  etkisi yok.
+- **Playability loss**, el açıklığını 0.889'dan 0.972'ye çıkarıyor (18/18) ve TDR'yi
+  0.014 artırıyor (16/18); tab F'yi düşürmüyor. Note tab F'deki +0.007 anlamlı değil.
+- Tek seed sonuçlarındaki küçük farklar (ör. onset'siz modelin tab F'de biraz daha iyi
+  görünmesi) seed gürültüsü düzeyinde.
+- Not: aynı fold'un farklı seed'leri aynı test oyuncusunu paylaştığı için 18 çift tam
+  bağımsız değil; p-değerleri yaklaşık olarak okunmalı.
