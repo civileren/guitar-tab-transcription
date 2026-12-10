@@ -24,3 +24,20 @@ TabCNN'den tek fark: TabCNN perde 19'u yanlışlıkla sessiz sayar, biz tutuyoru
 
 Dataset: `src/data/dataset.py` → `GuitarSetDataset(processed_dir, split, test_player, val_player, mode)`.
 `mode="context"` TabCNN için 9 frame'lik pencere, `mode="segment"` CRNN için 200 frame'lik parça döndürür.
+
+## Kayıttan tab çıkarma
+
+```
+python scripts/transcribe.py kayit.wav            # tempo otomatik tahmin edilir
+python scripts/transcribe.py kayit.wav --bpm 90   # tempo biliniyorsa
+```
+
+Çıktılar ses dosyasının yanına yazılır:
+- `kayit.musicxml`: MuseScore ile açılır (üstte nota, altta tab)
+- `kayit.tab.txt`: düz metin tab
+
+Model: `models/crnn_play5_aug` (CRNN + playability loss + augmentation, 6 modelin
+ortalaması). Ritim 4/4 ve 16'lık ızgaraya yuvarlanır. Tempo tahmini bazen gerçek
+tempoyu iki katı ya da yarısı bulur; bu durumda `--bpm` verin.
+
+Deney sonuçları: [results/README.md](results/README.md).
