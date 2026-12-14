@@ -63,6 +63,42 @@ fold modeli), tab F1:
 Ayırma kaybın çoğunu geri kazandırıyor. Ama eşlik sentetik olduğu için Demucs'a kolay
 bir durum; gerçek şarkılarda (başka gitarlar, piyano, yankı) sonuç daha kötü olacaktır.
 
+### Şarkı karışımıyla eğitim (deneme)
+
+Modelin şarkı içindeki gitarı doğrudan bulması için ayrıca bir model eğitildi
+(`models/crnn_play5_augmix`): final modelle aynı ayarlar, ama eğitim kopyalarının %70'ine
+MUSDB18'in gerçek davul, bas ve vokal kanalları eklendi (gitar/eşlik oranı −3..+12 dB).
+Etiketler yine sadece gitarın tabı. Eşlik verisi: SiSEC18-MUS 7 sn örnekleri (CC-BY-4.0,
+[zenodo 3270814](https://zenodo.org/records/3270814)).
+
+```
+python scripts/prepare_musdb.py                          # zip açıldıktan sonra
+python scripts/make_augmented.py --mode train_mix --copies 2
+python scripts/train_crnn.py --play-weight 5 --aug 0.5 --aug-dir data/processed_aug_mix --name crnn_play5_augmix
+python scripts/eval_mix.py --out results/mix.json
+```
+
+Test: 360 GuitarSet kaydının her birine MUSDB **test** şarkılarından davul + bas + vokal
+eklendi (eğitimde hiç duyulmamış eşlikler). Her kayıt kendi oyuncusunu görmemiş fold modeliyle
+ölçüldü. Tab F1 ([results/mix.json](results/mix.json)):
+
+| Koşul | Final model | Şarkı karışımıyla eğitilen |
+|---|---|---|
+| Temiz gitar kaydı | **0.775** | 0.765 |
+| Şarkı, gitar eşlikten 6 dB yüksek | 0.603 | **0.700** |
+| ↳ önce Demucs ile ayrılırsa | **0.745** | 0.739 |
+| Şarkı, gitar ve eşlik eşit seviyede | 0.460 | **0.630** |
+| ↳ önce Demucs ile ayrılırsa | 0.722 | 0.722 |
+
+- Demucs olmadan karışımla eğitilen model şarkılarda çok daha iyi (+0.10 / +0.17).
+- Demucs ile ayrılınca iki model aynı seviyede. En iyi sonuç hâlâ Demucs + final model.
+- Temiz kayıtta 0.010 düşüş var; bu, fold'lar arası sapmanın (±0.03) içinde. Telefon
+  simülasyonunda da fark yok (0.701 → 0.698).
+- Bu yüzden final model değişmedi. Karışım modeli, Demucs'un kurulamadığı ya da yavaş kaldığı
+  durumlar için bir seçenek.
+- Sınır: test karışımları yapay (aynı tempoda çalmayan, rastgele eklenmiş eşlik). Gerçek bir
+  şarkıda başka gitarlar ve piyano da olur; bu durum ölçülmedi.
+
 ## Web demo
 
 ```

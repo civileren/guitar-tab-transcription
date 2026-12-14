@@ -38,23 +38,38 @@ def load_stereo(path):
     return np.frombuffer(raw, np.float32).reshape(-1, 2).T.copy()
 
 
-def separate(path, device):
-    """Dönüş: {parça adı: (2, N) dizi}."""
-    if not DEMUCS_DIR.exists():
-        raise SystemExit(f"{DEMUCS_DIR} yok; kurulum için bu dosyanın başındaki komuta bakın")
-    sys.path.insert(0, str(DEMUCS_DIR))
-    from demucs.apply import apply_model
-    from demucs.pretrained import get_model
+_MODEL = None
 
-    model = get_model("htdemucs_6s").to(device).eval()
-    y = torch.from_numpy(load_stereo(path))
+
+def get_demucs(device):
+    global _MODEL
+    if _MODEL is None:
+        if not DEMUCS_DIR.exists():
+            raise SystemExit(f"{DEMUCS_DIR} yok; kurulum için bu dosyanın başındaki komuta bakın")
+        sys.path.insert(0, str(DEMUCS_DIR))
+        from demucs.pretrained import get_model
+        _MODEL = get_model("htdemucs_6s").to(device).eval()
+    return _MODEL
+
+
+def separate_array(y, device, progress=False):
+    """y: (2, N) 44.1 kHz -> {parça adı: (2, N) dizi}."""
+    model = get_demucs(device)            # önce: .venv-demucs yolunu ekler
+    from demucs.apply import apply_model
+    y = torch.as_tensor(y, dtype=torch.float32)
     ref = y.mean(0)
     mu, sd = ref.mean(), ref.std() + 1e-8
     with torch.no_grad():
         out = apply_model(model, ((y - mu) / sd)[None].to(device), device=device,
-                          shifts=1, split=True, overlap=0.25, progress=True)[0]
+                          shifts=1, split=True, overlap=0.25, progress=progress)[0]
     out = out * sd + mu
     return {name: out[i].cpu().numpy() for i, name in enumerate(model.sources)}
+
+
+def separate(path, device):
+    """Dönüş: {parça adı: (2, N) dizi}."""
+    get_demucs(device)
+    return separate_array(load_stereo(path), device, progress=True)
 
 
 def main():
