@@ -3,7 +3,9 @@
 Her şey ses dalgası üzerinde, CQT'den önce uygulanır. Uzunluk değişmez, böylece
 frame'ler ve etiketler aynı kalır.
 
-- random_augment(y, sr, rng): eğitim için rastgele zincir. Her adım belli bir
+- random_augment(y, sr, rng, eq=False): eğitim için rastgele zincir. eq=True ile
+  ayrıca spektral eğim (bas kısma / tiz yükseltme) eklenir; gerçek telefon
+  testinde ölçülen hoparlör+telefon zincirinden esinlenildi. Her adım belli bir
   olasılıkla ve rastgele şiddetle uygulanır.
 - phone_condition(y, sr, rng): sabit, "telefonla odada kaydedilmiş" test koşulu.
   Gerçek telefon kayıtlarının yerini tutmaz; sadece simülasyon.
@@ -53,7 +55,19 @@ def phone_mic(y, sr, low, high, drive):
     return y
 
 
-def random_augment(y, sr, rng):
+def spectral_tilt(y, sr, low_db, high_db, f_low, f_high):
+    """Hoparlör/telefon zinciri gibi: f_low altını low_db kadar kıs, f_high üstünü
+    high_db kadar yükselt. Log frekansta yumuşak (sigmoid) geçişli FFT kazancı."""
+    Y = np.fft.rfft(y)
+    f = np.maximum(np.fft.rfftfreq(len(y), 1 / sr), 1.0)
+    lf = np.log2(f)
+    low = 1 / (1 + np.exp((lf - np.log2(f_low)) * 4))      # f_low altında ~1
+    high = 1 / (1 + np.exp(-(lf - np.log2(f_high)) * 4))   # f_high üstünde ~1
+    gain_db = -low_db * low + high_db * high
+    return np.fft.irfft(Y * 10 ** (gain_db / 20), len(y))
+
+
+def random_augment(y, sr, rng, eq=False):
     if rng.random() < 0.5:
         y = reverb(y, sr, rt60=rng.uniform(0.2, 1.0), wet=rng.uniform(0.2, 0.6), rng=rng)
     if rng.random() < 0.5:
@@ -62,6 +76,9 @@ def random_augment(y, sr, rng):
     if rng.random() < 0.7:
         y = add_noise(y, snr_db=rng.uniform(10, 35),
                       color=rng.choice(["white", "pink", "brown"]), rng=rng)
+    if eq and rng.random() < 0.5:
+        y = spectral_tilt(y, sr, low_db=rng.uniform(0, 24), high_db=rng.uniform(-6, 18),
+                          f_low=rng.uniform(100, 300), f_high=rng.uniform(1500, 4000))
     y = y / (np.max(np.abs(y)) + 1e-12)          # load_audio gibi tepe = 1
     return y * rng.uniform(0.1, 1.0)            # ses seviyesi
 

@@ -34,7 +34,6 @@ from src.eval.playability import playability  # noqa: E402
 from src.models.crnn import CRNN  # noqa: E402
 from src.models.losses import playability_loss  # noqa: E402
 
-AUG_DIR = ROOT / "data/processed_aug"
 PHONE_DIR = ROOT / "data/processed_phone"
 KEYS = ["pitch_p", "pitch_r", "pitch_f", "tab_p", "tab_r", "tab_f", "tdr",
         "note_pitch_f", "note_tab_f", "span_ok", "move_per_sec"]
@@ -111,7 +110,7 @@ def run_fold(test_player, args, sr, hop, out_dir, device):
     if args.aug > 0:
         # augment edilmiş kopyalar ek "kayıtlar" olarak eklenir; örneklerin args.aug
         # kadarı bunlardan gelir. Doğrulama ve test temiz kalır.
-        copies = [load_tracks(train_ids, device, AUG_DIR, f"__a{k}")
+        copies = [load_tracks(train_ids, device, ROOT / args.aug_dir, f"__a{k}")
                   for k in range(args.aug_copies)]
         lengths = torch.cat([lengths * (1 - args.aug)] +
                             [lengths * args.aug / args.aug_copies] * args.aug_copies)
@@ -188,6 +187,8 @@ def main():
     ap.add_argument("--aug", type=float, default=0.0,
                     help="eğitim örneklerinin augment edilmiş kopyalardan gelme oranı")
     ap.add_argument("--aug-copies", type=int, default=2)
+    ap.add_argument("--aug-dir", default="data/processed_aug",
+                    help="augment edilmiş kopyalar (ör. data/processed_aug_eq)")
     ap.add_argument("--no-rnn", action="store_true")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()

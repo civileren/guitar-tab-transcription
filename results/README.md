@@ -232,6 +232,7 @@ TV/fan sesi).
 | CRNN | **0.796** | 0.365 | 0.186 | 0.593 | 0.399 | 0.296 | 0.109 |
 | CRNN + playability loss | 0.757 | 0.402 | 0.184 | 0.697 | 0.445 | 0.283 | 0.110 |
 | **CRNN + playability + augmentation** | 0.773 | **0.582** | **0.363** | **0.812** | **0.723** | **0.517** | **0.317** |
+| CRNN + playability + aug + EQ eğimi | 0.729 | 0.445 | 0.332 | 0.642 | 0.669 | 0.460 | 0.284 |
 
 Augmentation'lı model, augmentation'sız modeli 12 parçanın 11'inde, TabCNN'i 12'sinin
 12'sinde geçiyor (iki koşulda da). El açıklığı bütün modellerde 0.84'ün üstünde kalıyor.
@@ -248,6 +249,20 @@ Gözlemler:
 - **Neden bu kadar düşüş:** kaydın spektrumu orijinale göre 60–120 Hz'te yaklaşık
   −19 dB (kalın tellerin temel frekansları neredeyse yok), 2–8 kHz'te +11 ila +17 dB.
   Augmentation telefon bandını alçak geçiren bir filtreyle simüle ediyordu; tizlerin
-  yükseltilmesi hiç yoktu. Gelecek çalışma: rastgele spektral eğim/EQ augmentation'ı.
+  yükseltilmesi hiç yoktu.
+- **EQ eğimi denemesi (negatif sonuç).** Bu ölçüme dayanarak augmentation'a rastgele
+  spektral eğim eklendi (kopyaların yarısında 100–300 Hz altı 0–24 dB kısma, 1.5–4 kHz
+  üstü −6..+18 dB; `src/data/augment.py: spectral_tilt`, `make_augmented.py train_eq`,
+  `train_crnn.py --aug-dir data/processed_aug_eq`). Diğer her şey final modelle aynı.
+  Sonuç: GuitarSet testinde fark yok (tab F 0.771 vs 0.775, simüle telefon 0.696 vs
+  0.701, `results/crnn_play5_augeq.json`), ama gerçek kayıtlarda **daha kötü**: yakın
+  0.582 → 0.445, uzak 0.363 → 0.332. Parça bazında EQ'lu model yakında 12'nin 3'ünde,
+  uzakta 5'inde kazanıyor. Pitch F neredeyse aynı (0.714 → 0.689); düşüş tel seçiminden
+  geliyor (yakın TDR 0.812 → 0.642). Yorum: tel bilgisi harmoniklerin göreli
+  dengesinde taşınıyor; eğitimde bu dengeyi rastgele bozmak modelin bu ipucunu daha az
+  kullanmasına yol açıyor. Final model bu yüzden EQ'suz augmentation'lı model olarak
+  kaldı. Not: EQ aralıkları test kayıtlarının spektrumuna bakılarak seçildi (hafif
+  sızıntı). Buna rağmen iyileşme çıkmadı; tek deneme yapıldı, test setine göre
+  ayar yapılmadı.
 - **Sınırlamalar:** ses canlı gitar değil, hoparlörden çıkan gitar sesi (hoparlörün
   kendi renklendirmesi de ölçüme giriyor); tek telefon, tek oda; toplam 4 dakika ses.

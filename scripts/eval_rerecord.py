@@ -42,6 +42,9 @@ MODELS = {            # ad -> (çalışma klasörü, tür)
     "CRNN + playability": ("runs/crnn_play5/20261205-203925", "crnn"),
     "CRNN + playability + aug": ("models/crnn_play5_aug", "crnn"),
 }
+_EQ = sorted((ROOT / "runs/crnn_play5_augeq").glob("*/results.json"))
+if _EQ:   # spektral eğimli augmentation ile eğitilmiş model (varsa en yenisi)
+    MODELS["CRNN + playability + aug + EQ"] = (str(_EQ[-1].parent.relative_to(ROOT)), "crnn")
 KEYS = ["pitch_f", "tab_f", "tdr", "note_pitch_f", "note_tab_f", "span_ok", "move_per_sec"]
 
 

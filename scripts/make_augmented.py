@@ -37,10 +37,11 @@ def work(job):
     y = load_audio(RAW / "audio_mono-mic" / f"{tid}_mic.wav", sr)
     seed = zlib.crc32(tid.encode())
     outs = []
-    if mode == "train":
+    if mode in ("train", "train_eq"):
         for k in range(copies):
             outs.append((out / f"{tid}__a{k}.npz",
-                         random_augment(y, sr, np.random.default_rng([seed, k]))))
+                         random_augment(y, sr, np.random.default_rng([seed, k]),
+                                        eq=mode == "train_eq")))
     else:
         outs.append((out / f"{tid}.npz", phone_condition(y, sr, np.random.default_rng([seed, 999]))))
     for dst, ya in outs:
@@ -52,11 +53,12 @@ def work(job):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", choices=["train", "phone"], required=True)
+    ap.add_argument("--mode", choices=["train", "train_eq", "phone"], required=True)
     ap.add_argument("--copies", type=int, default=2)
     ap.add_argument("--workers", type=int, default=8)
     args = ap.parse_args()
-    out = ROOT / ("data/processed_aug" if args.mode == "train" else "data/processed_phone")
+    out = ROOT / {"train": "data/processed_aug", "train_eq": "data/processed_aug_eq",
+                  "phone": "data/processed_phone"}[args.mode]
     out.mkdir(parents=True, exist_ok=True)
     tids = sorted(p.stem for p in (ROOT / "data/processed").glob("*.npz"))
     jobs = [(t, args.mode, args.copies, out) for t in tids]
