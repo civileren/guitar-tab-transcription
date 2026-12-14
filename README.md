@@ -40,6 +40,29 @@ Model: `models/crnn_play5_aug` (CRNN + playability loss + augmentation, 6 modeli
 ortalaması). Ritim 4/4 ve 16'lık ızgaraya yuvarlanır. Tempo tahmini bazen gerçek
 tempoyu iki katı ya da yarısı bulur; bu durumda `--bpm` verin.
 
+## Şarkıdan gitarı ayırma (isteğe bağlı ek)
+
+Model tek gitar kaydıyla eğitildi; vokal/davul/bas olan bir şarkıda doğrudan kullanılırsa
+diğer sesleri de gitar notası sanar. Önce Demucs (`htdemucs_6s`) ile gitar ayrılabilir:
+
+```
+python scripts/separate_guitar.py sarki.mp3      # -> sarki.guitar.wav
+python scripts/transcribe.py sarki.guitar.wav
+```
+
+Demucs ana ortama kurulmaz, `.venv-demucs/` klasörüne ayrı kurulur (komut script'in başında).
+Kontrollü test (GuitarSet gitarı + sentetik davul, bas, vokal; 3 parça, o oyuncuyu görmemiş
+fold modeli), tab F1:
+
+| Parça | Sadece gitar | Karışık şarkı | Demucs ile ayrılmış gitar |
+|---|---|---|---|
+| Jazz1-130-D comp | 0.92 | 0.39 | 0.73 |
+| Rock1-90-C# comp | 0.87 | 0.53 | 0.84 |
+| Funk2-108-Eb solo | 0.91 | 0.35 | 0.87 |
+
+Ayırma kaybın çoğunu geri kazandırıyor. Ama eşlik sentetik olduğu için Demucs'a kolay
+bir durum; gerçek şarkılarda (başka gitarlar, piyano, yankı) sonuç daha kötü olacaktır.
+
 ## Web demo
 
 ```
