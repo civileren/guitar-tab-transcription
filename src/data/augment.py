@@ -7,6 +7,10 @@ frame'ler ve etiketler aynı kalır.
   ayrıca spektral eğim (bas kısma / tiz yükseltme) eklenir; gerçek telefon
   testinde ölçülen hoparlör+telefon zincirinden esinlenildi. Her adım belli bir
   olasılıkla ve rastgele şiddetle uygulanır.
+- add_accompaniment(y, bank, rng, snr_db): şarkı karışımı. GuitarSet gitarının üstüne
+  gerçek davul / bas / vokal kanalları (MUSDB18, scripts/prepare_musdb.py) eklenir;
+  etiketler değişmez, model eşliği görmezden gelmeyi öğrenir. random_augment'e
+  bank verilirse eğitim zincirinin başında belli bir olasılıkla uygulanır.
 - phone_condition(y, sr, rng): sabit, "telefonla odada kaydedilmiş" test koşulu.
   Gerçek telefon kayıtlarının yerini tutmaz; sadece simülasyon.
 """
@@ -67,7 +71,55 @@ def spectral_tilt(y, sr, low_db, high_db, f_low, f_high):
     return np.fft.irfft(Y * 10 ** (gain_db / 20), len(y))
 
 
-def random_augment(y, sr, rng, eq=False):
+def _rms(x):
+    return float(np.sqrt(np.mean(x ** 2)))
+
+
+def tile_stem(pieces, n, rng, fade=256):
+    """Rastgele seçilen parçaları rastgele yerlerinden ekleyerek n örneklik bir kanal üretir."""
+    out = np.zeros(n, dtype=np.float64)
+    pos = 0
+    ramp = np.linspace(0, 1, fade)
+    while pos < n:
+        p = pieces[rng.integers(len(pieces))]
+        a = rng.integers(0, max(1, len(p) // 2))
+        need = n - pos
+        # kalan boşluk fade'den kısaysa da en az 2*fade al, sonra kırp (yoksa sonsuz döngü)
+        seg = np.asarray(p[a:a + max(need, 2 * fade)], dtype=np.float64)
+        if len(seg) < 2 * fade:
+            continue
+        r = _rms(seg)
+        if r < 1e-3:              # bu parçada bu kanal sessiz (ör. vokalsiz bölüm)
+            continue
+        seg = seg / r
+        seg[:fade] *= ramp
+        seg[-fade:] *= ramp[::-1]
+        seg = seg[:need]
+        out[pos:pos + len(seg)] = seg
+        pos += len(seg)
+    return out
+
+
+def add_accompaniment(y, bank, rng, snr_db, parts=None):
+    """y'ye davul/bas/vokal ekler; gitar / eşlik RMS oranı snr_db olur.
+
+    bank: {"drums": [dizi...], "bass": [...], "vocals": [...]} (aynı örnekleme hızında).
+    parts verilmezse her kanal belli bir olasılıkla seçilir (en az biri).
+    """
+    if parts is None:
+        probs = {"drums": 0.85, "bass": 0.7, "vocals": 0.5}
+        parts = [k for k, q in probs.items() if rng.random() < q] or ["drums"]
+    acc = np.zeros(len(y))
+    for k in parts:
+        gain = 10 ** (rng.uniform(-6, 0) / 20) if len(parts) > 1 else 1.0
+        acc += gain * tile_stem(bank[k], len(y), rng)
+    scale = _rms(y) / (_rms(acc) + 1e-12) / (10 ** (snr_db / 20))
+    return y + scale * acc
+
+
+def random_augment(y, sr, rng, eq=False, bank=None, mix_p=0.7):
+    if bank is not None and rng.random() < mix_p:
+        y = add_accompaniment(y, bank, rng, snr_db=rng.uniform(-3, 12))
     if rng.random() < 0.5:
         y = reverb(y, sr, rt60=rng.uniform(0.2, 1.0), wet=rng.uniform(0.2, 0.6), rng=rng)
     if rng.random() < 0.5:
