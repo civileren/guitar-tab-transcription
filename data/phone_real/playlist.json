@@ -1,0 +1,91 @@
+{
+ "sr": 44100,
+ "beep_start": 1.0,
+ "clips": [
+  {
+   "track": "00_BN1-129-Eb_comp",
+   "player": 0,
+   "src_start": 2.0,
+   "dur": 20.0,
+   "playlist_start": 4.3
+  },
+  {
+   "track": "00_Funk1-114-Ab_solo",
+   "player": 0,
+   "src_start": 2.0,
+   "dur": 20.0,
+   "playlist_start": 25.8
+  },
+  {
+   "track": "01_Jazz1-130-D_comp",
+   "player": 1,
+   "src_start": 2.0,
+   "dur": 20.0,
+   "playlist_start": 47.3
+  },
+  {
+   "track": "01_Rock1-130-A_solo",
+   "player": 1,
+   "src_start": 2.0,
+   "dur": 20.0,
+   "playlist_start": 68.8
+  },
+  {
+   "track": "02_SS1-100-C#_comp",
+   "player": 2,
+   "src_start": 2.0,
+   "dur": 20.0,
+   "playlist_start": 90.3
+  },
+  {
+   "track": "02_BN1-129-Eb_solo",
+   "player": 2,
+   "src_start": 2.0,
+   "dur": 20.0,
+   "playlist_start": 111.8
+  },
+  {
+   "track": "03_Funk1-114-Ab_comp",
+   "player": 3,
+   "src_start": 2.0,
+   "dur": 20.0,
+   "playlist_start": 133.3
+  },
+  {
+   "track": "03_Jazz1-130-D_solo",
+   "player": 3,
+   "src_start": 2.0,
+   "dur": 20.0,
+   "playlist_start": 154.8
+  },
+  {
+   "track": "04_Rock1-130-A_comp",
+   "player": 4,
+   "src_start": 2.0,
+   "dur": 20.0,
+   "playlist_start": 176.3
+  },
+  {
+   "track": "04_SS1-100-C#_solo",
+   "player": 4,
+   "src_start": 2.0,
+   "dur": 20.0,
+   "playlist_start": 197.8
+  },
+  {
+   "track": "05_BN1-129-Eb_comp",
+   "player": 5,
+   "src_start": 2.0,
+   "dur": 20.0,
+   "playlist_start": 219.3
+  },
+  {
+   "track": "05_Funk1-114-Ab_solo",
+   "player": 5,
+   "src_start": 2.0,
+   "dur": 20.0,
+   "playlist_start": 240.8
+  }
+ ],
+ "beep_end": 262.3
+}

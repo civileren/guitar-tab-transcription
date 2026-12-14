@@ -1,6 +1,8 @@
 # Veri ve büyük dosyalar
 data/raw/*
 data/processed/*
+data/phone_real/raw/*
+data/phone_real/playlist.mp3
 !data/**/.gitkeep
 *.npy
 *.npz

@@ -1,0 +1,202 @@
+{
+ "title": "Power chord riff, 2 tur",
+ "bpm": 90,
+ "notes": [
+  {
+   "onset": 0.0,
+   "offset": 0.6667,
+   "string": 0,
+   "fret": 0,
+   "pitch": 40
+  },
+  {
+   "onset": 0.0,
+   "offset": 0.6667,
+   "string": 1,
+   "fret": 2,
+   "pitch": 47
+  },
+  {
+   "onset": 0.6667,
+   "offset": 1.3333,
+   "string": 0,
+   "fret": 0,
+   "pitch": 40
+  },
+  {
+   "onset": 0.6667,
+   "offset": 1.3333,
+   "string": 1,
+   "fret": 2,
+   "pitch": 47
+  },
+  {
+   "onset": 1.3333,
+   "offset": 2.0,
+   "string": 0,
+   "fret": 3,
+   "pitch": 43
+  },
+  {
+   "onset": 1.3333,
+   "offset": 2.0,
+   "string": 1,
+   "fret": 5,
+   "pitch": 50
+  },
+  {
+   "onset": 2.0,
+   "offset": 2.6667,
+   "string": 0,
+   "fret": 5,
+   "pitch": 45
+  },
+  {
+   "onset": 2.0,
+   "offset": 2.6667,
+   "string": 1,
+   "fret": 7,
+   "pitch": 52
+  },
+  {
+   "onset": 2.6667,
+   "offset": 3.3333,
+   "string": 1,
+   "fret": 3,
+   "pitch": 48
+  },
+  {
+   "onset": 2.6667,
+   "offset": 3.3333,
+   "string": 2,
+   "fret": 5,
+   "pitch": 55
+  },
+  {
+   "onset": 3.3333,
+   "offset": 4.0,
+   "string": 0,
+   "fret": 5,
+   "pitch": 45
+  },
+  {
+   "onset": 3.3333,
+   "offset": 4.0,
+   "string": 1,
+   "fret": 7,
+   "pitch": 52
+  },
+  {
+   "onset": 4.0,
+   "offset": 5.3333,
+   "string": 0,
+   "fret": 3,
+   "pitch": 43
+  },
+  {
+   "onset": 4.0,
+   "offset": 5.3333,
+   "string": 1,
+   "fret": 5,
+   "pitch": 50
+  },
+  {
+   "onset": 5.3333,
+   "offset": 6.0,
+   "string": 0,
+   "fret": 0,
+   "pitch": 40
+  },
+  {
+   "onset": 5.3333,
+   "offset": 6.0,
+   "string": 1,
+   "fret": 2,
+   "pitch": 47
+  },
+  {
+   "onset": 6.0,
+   "offset": 6.6667,
+   "string": 0,
+   "fret": 0,
+   "pitch": 40
+  },
+  {
+   "onset": 6.0,
+   "offset": 6.6667,
+   "string": 1,
+   "fret": 2,
+   "pitch": 47
+  },
+  {
+   "onset": 6.6667,
+   "offset": 7.3333,
+   "string": 0,
+   "fret": 3,
+   "pitch": 43
+  },
+  {
+   "onset": 6.6667,
+   "offset": 7.3333,
+   "string": 1,
+   "fret": 5,
+   "pitch": 50
+  },
+  {
+   "onset": 7.3333,
+   "offset": 8.0,
+   "string": 0,
+   "fret": 5,
+   "pitch": 45
+  },
+  {
+   "onset": 7.3333,
+   "offset": 8.0,
+   "string": 1,
+   "fret": 7,
+   "pitch": 52
+  },
+  {
+   "onset": 8.0,
+   "offset": 8.6667,
+   "string": 1,
+   "fret": 3,
+   "pitch": 48
+  },
+  {
+   "onset": 8.0,
+   "offset": 8.6667,
+   "string": 2,
+   "fret": 5,
+   "pitch": 55
+  },
+  {
+   "onset": 8.6667,
+   "offset": 9.3333,
+   "string": 0,
+   "fret": 5,
+   "pitch": 45
+  },
+  {
+   "onset": 8.6667,
+   "offset": 9.3333,
+   "string": 1,
+   "fret": 7,
+   "pitch": 52
+  },
+  {
+   "onset": 9.3333,
+   "offset": 10.6667,
+   "string": 0,
+   "fret": 3,
+   "pitch": 43
+  },
+  {
+   "onset": 9.3333,
+   "offset": 10.6667,
+   "string": 1,
+   "fret": 5,
+   "pitch": 50
+  }
+ ]
+}
