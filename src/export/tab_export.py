@@ -81,7 +81,7 @@ def fold_bpm(bpm):
     return bpm
 
 
-def quantize_simple(notes, bpm, measure=MEASURE):
+def quantize_simple(notes, bpm, measure=MEASURE, align=True):
     """Gitaristin okuyacağı sade ritim (quantize ile aynı çıktı biçimi).
 
     - başlangıçlar 8'lik ızgaraya yuvarlanır, aynı noktadakiler akor olur
@@ -114,7 +114,7 @@ def quantize_simple(notes, bpm, measure=MEASURE):
     def score(off):
         return sum(1 + (n[0][1] <= 1) for q, _, n in events
                    if n is not None and (q + off) % measure == 0)
-    off = max(range(0, measure, GRID), key=lambda o: (score(o), -o))
+    off = max(range(0, measure, GRID), key=lambda o: (score(o), -o)) if align else 0
     if off:
         events = [(0, off, None)] + [(q + off, d, n) for q, d, n in events]
         t += off
@@ -122,6 +122,44 @@ def quantize_simple(notes, bpm, measure=MEASURE):
     if total > t:
         events.append((t, total - t, None))
     return events
+
+
+METER_MARGIN = 0.4   # 3/4 demek için gereken fark (GuitarSet'te 4/4 kayıtların %97'si 4/4 kalır)
+
+
+def _autocorr(x, lag):
+    x = x - x.mean()
+    if len(x) <= lag:
+        return 0.0
+    return float((x[:-lag] * x[lag:]).sum() / ((x * x).sum() + 1e-9))
+
+
+def detect_beats(notes, bpm):
+    """Ölçü türü tahmini: 3 (3/4) ya da 4 (4/4).
+
+    8'lik ızgarada iki dizi kurulur: vurgu (bas teli ve akor kalınlığı) ve akor değişimi
+    (ardışık perde sınıfı dağılımlarının farkı). İkisi de ölçü başlarında artar; 3/4'te 6 ve
+    12, 4/4'te 8 ve 16 sekizlik aralıkla tekrar eder. 3/4 ancak açık farkla öndeyse seçilir:
+    GuitarSet'in 360 (hepsi 4/4) kaydında model çıktısıyla %97 doğru 4/4; denenen 11 gerçek
+    kayıttan tek 3/4 olanı (Unutmak İstiyorum) doğru buldu. Emin değilse 4/4 döner.
+    """
+    if len(notes[0]) < 8:
+        return 4
+    ev = quantize_simple(notes, fold_bpm(bpm), measure=48, align=False)
+    n = (ev[-1][0] + ev[-1][1]) // GRID
+    accent, chroma = np.zeros(n), np.zeros((n, 12))
+    for st, d, ns in ev:
+        if ns is None:
+            continue
+        i = st // GRID
+        accent[i] += 1 + (min(x[1] for x in ns) <= 1) + 0.3 * len(ns)
+        for p, _, _ in ns:
+            chroma[i:i + d // GRID, p % 12] += 1
+    c = chroma / (np.linalg.norm(chroma, axis=1, keepdims=True) + 1e-9)
+    change = np.r_[0, 1 - (c[1:] * c[:-1]).sum(1)]
+    s3 = sum(_autocorr(x, lag) for x in (accent, change) for lag in (6, 12))
+    s4 = sum(_autocorr(x, lag) for x in (accent, change) for lag in (8, 16))
+    return 3 if s3 > s4 + METER_MARGIN else 4
 
 
 NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]

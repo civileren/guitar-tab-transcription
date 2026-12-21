@@ -113,8 +113,11 @@ yuvarlanır, kısa esler yazılmaz, yarım ölçü başına akor adı (majör/mi
 Akor adları GuitarSet'te pop/rock/şarkıcı-söz yazarı kayıtlarında %73–78, caz/bossa/funk'ta
 %49–55 doğru (karmaşık akorlar iki şablona sığmıyor). "Ayrıntılı ritim" kutusu eski 16'lık
 yazımı verir (komut satırında `--detailed`). Model ve notalar iki biçimde de aynıdır.
-Ölçü 4/4 ya da 3/4 seçilebilir (komut satırında `--beats 3`); ölçü çizgileri bas notalarının
-ölçü başına denk geleceği şekilde kaydırılır. Ölçü türü otomatik tahmin edilmez.
+Ölçü (4/4 ya da 3/4) varsayılan olarak otomatik tahmin edilir: bas vurgusu ve akor
+değişimlerinin 3 mü 4 vuruşta mı tekrar ettiğine bakılır. Emin değilse 4/4 seçilir; GuitarSet'in
+4/4 kayıtlarının %97'si 4/4 kalır, denenen 11 gerçek kayıttan tek 3/4 olanı doğru bulundu.
+Yanlışsa demoda "Ölçü" kutusundan (komut satırında `--beats 3`/`4`) elle seçilebilir. Ölçü
+çizgileri bas notaları ölçü başına denk gelecek şekilde kaydırılır.
 m4a gibi biçimler için ffmpeg gerekir. Nota çizimi ve çalma için alphaTab (CDN) kullanılır,
 bu yüzden sayfa internet bağlantısı ister.
 

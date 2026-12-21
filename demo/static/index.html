@@ -65,7 +65,7 @@
         <input type="number" id="bpm" min="30" max="300" step="1" placeholder="otomatik">
       </label>
       <label>Ölçü
-        <select id="beats"><option value="4">4/4</option><option value="3">3/4</option></select>
+        <select id="beats"><option value="auto">Otomatik</option><option value="4">4/4</option><option value="3">3/4</option></select>
       </label>
       <label class="check"><span><input type="checkbox" id="detailed"> Ayrıntılı ritim</span>
         <small>16'lık, akor adı yok</small>
@@ -172,7 +172,7 @@ async function run(file, isExample) {
     $("dltxt").href = txtUrl; $("dltxt").download = data.title + ".tab.txt";
     $("orig").src = audUrl;
     $("ascii").textContent = data.ascii;
-    $("stats").textContent = `${data.n_notes} nota · ${data.duration} sn kayıt · tempo ${data.bpm} BPM · ${data.seconds} sn'de işlendi`;
+    $("stats").textContent = `${data.n_notes} nota · ${data.duration} sn kayıt · tempo ${data.bpm} BPM · ölçü ${data.beats}/4${data.beats_auto ? " (otomatik)" : ""} · ${data.seconds} sn'de işlendi`;
     $("result").style.display = "block";
     $("play").disabled = true; $("stop").disabled = true;
     makeApi();
