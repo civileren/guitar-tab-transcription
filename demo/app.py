@@ -72,6 +72,7 @@ def api_transcribe():
         return jsonify(error="Dosya seçilmedi"), 400
     bpm = request.form.get("bpm", type=float)
     simple = request.form.get("detailed") != "1"   # varsayılan: sade ritim + akor adları
+    beats = 3 if request.form.get("beats") == "3" else 4   # ölçü: 4/4 ya da 3/4
     with tempfile.TemporaryDirectory() as tmp:
         src = Path(tmp) / ("upload" + Path(f.filename).suffix.lower())
         f.save(src)
@@ -95,9 +96,9 @@ def api_transcribe():
         n_notes=int(len(r["notes"][0])),
         seconds=round(time.time() - t0, 1),
         duration=round(len(r["y"]) / SR, 1),
-        musicxml=to_musicxml(r["notes"], bpm, title, simple=simple),
-        musicxml_view=to_musicxml(r["notes"], bpm, title, simple=simple, alphatab=True),
-        ascii=to_ascii(r["notes"], bpm, simple=simple),
+        musicxml=to_musicxml(r["notes"], bpm, title, simple=simple, beats=beats),
+        musicxml_view=to_musicxml(r["notes"], bpm, title, simple=simple, alphatab=True, beats=beats),
+        ascii=to_ascii(r["notes"], bpm, simple=simple, beats=beats),
     )
 
 
