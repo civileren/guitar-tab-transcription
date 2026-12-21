@@ -108,6 +108,11 @@ python demo/app.py
 Tarayıcıda http://127.0.0.1:7860 açın (sadece bu bilgisayardan erişilir). Kayıt yükleyin ya da
 "Örnek kayıtla dene"ye basın: nota + tab çizilir, "Tabı çal" ile modelin bulduğu notalar
 çalınır, orijinal kayıtla karşılaştırılabilir, MusicXML ve metin tab indirilebilir.
+Tab varsayılan olarak gitaristin okuyacağı sade biçimde yazılır: ritim 8'lik vuruşlara
+yuvarlanır, kısa esler yazılmaz, yarım ölçü başına akor adı (majör/minör) eklenir.
+Akor adları GuitarSet'te pop/rock/şarkıcı-söz yazarı kayıtlarında %73–78, caz/bossa/funk'ta
+%49–55 doğru (karmaşık akorlar iki şablona sığmıyor). "Ayrıntılı ritim" kutusu eski 16'lık
+yazımı verir (komut satırında `--detailed`). Model ve notalar iki biçimde de aynıdır.
 m4a gibi biçimler için ffmpeg gerekir. Nota çizimi ve çalma için alphaTab (CDN) kullanılır,
 bu yüzden sayfa internet bağlantısı ister.
 

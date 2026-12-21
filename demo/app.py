@@ -22,7 +22,7 @@ from flask import Flask, jsonify, request, send_from_directory
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
-from src.export.tab_export import estimate_bpm, to_ascii, to_musicxml  # noqa: E402
+from src.export.tab_export import estimate_bpm, fold_bpm, to_ascii, to_musicxml  # noqa: E402
 from src.transcribe import SR, load_models, transcribe  # noqa: E402
 from transcribe import default_model  # noqa: E402
 
@@ -71,6 +71,7 @@ def api_transcribe():
     if f is None or not f.filename:
         return jsonify(error="Dosya seçilmedi"), 400
     bpm = request.form.get("bpm", type=float)
+    simple = request.form.get("detailed") != "1"   # varsayılan: sade ritim + akor adları
     with tempfile.TemporaryDirectory() as tmp:
         src = Path(tmp) / ("upload" + Path(f.filename).suffix.lower())
         f.save(src)
@@ -90,12 +91,13 @@ def api_transcribe():
     title = Path(f.filename).stem
     return jsonify(
         title=title,
-        bpm=round(bpm),
+        bpm=round(fold_bpm(bpm) if simple else bpm),
         n_notes=int(len(r["notes"][0])),
         seconds=round(time.time() - t0, 1),
         duration=round(len(r["y"]) / SR, 1),
-        musicxml=to_musicxml(r["notes"], bpm, title),
-        ascii=to_ascii(r["notes"], bpm),
+        musicxml=to_musicxml(r["notes"], bpm, title, simple=simple),
+        musicxml_view=to_musicxml(r["notes"], bpm, title, simple=simple, alphatab=True),
+        ascii=to_ascii(r["notes"], bpm, simple=simple),
     )
 
 

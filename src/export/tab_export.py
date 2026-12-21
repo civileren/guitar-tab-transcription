@@ -7,6 +7,13 @@ Notalar saniye cinsindendir; nota kâğıdı için ritme çevrilmeleri gerekir:
     en uzun notasının bitişine kadar sürer (tek ses / voice; arada boşluk varsa es)
   - ölçü çizgisini geçen değerler bölünüp bağ (tie) ile bağlanır
 
+Varsayılan "sade" yazım (simple=True) gitaristin okuyacağı biçimdir: tempo 70–140 aralığına
+katlanır, başlangıçlar 8'lik ızgaraya yuvarlanır, bir dörtlükten kısa boşluklar es yerine
+önceki akorun uzaması olarak yazılır ve yarım ölçü başına akor adı (majör/minör) eklenir.
+Akor adı doğruluğu GuitarSet comp kayıtlarında, model çıktısıyla: pop/rock/şarkıcı-söz yazarı
+%73–78, caz/bossa/funk %49–55 (doğru tablarla bile %65; karmaşık akorlar iki şablona sığmıyor).
+simple=False eski ayrıntılı 16'lık yazımdır.
+
 MusicXML'de iki parça yazılır: 1) normal nota (sol anahtarı, 8vb, gitarın yazım
 geleneği), 2) tab (6 çizgi, her notada tel ve perde). Tel numarası MusicXML'de
 1 = ince Mi; bizde 0 = kalın Mi, bu yüzden string = 6 - s.
@@ -58,6 +65,100 @@ def quantize(notes, bpm):
     if total > t:
         events.append((t, total - t, None))
     return events
+
+
+GRID = 2          # sade ritim: 8'lik ızgara
+REST_MIN = 4      # sade ritim: bir dörtlükten kısa boşluklar es yazılmaz, önceki akor uzar
+
+
+def fold_bpm(bpm):
+    """Tempo tahmini sık sık iki katı / yarısı çıkar; okunur aralığa (70–140) katlar."""
+    while bpm > 140:
+        bpm /= 2
+    while bpm < 70:
+        bpm *= 2
+    return bpm
+
+
+def quantize_simple(notes, bpm):
+    """Gitaristin okuyacağı sade ritim (quantize ile aynı çıktı biçimi).
+
+    - başlangıçlar 8'lik ızgaraya yuvarlanır, aynı noktadakiler akor olur
+    - akor bir sonraki akora kadar uzar; araya giren boşluk bir dörtlükten kısaysa es yazılmaz
+    - böylece 16'lık esler, noktalı değerler ve bağlar büyük ölçüde kaybolur
+    Notaların perdesi ve teli değişmez, sadece yazılışı sadeleşir.
+    """
+    iv, pitches, strings, frets = notes
+    unit = 60.0 / bpm / UNITS_PER_BEAT
+    chords = {}
+    for (on, off), p, s, f in zip(iv, pitches, strings, frets):
+        q_on = int(round(on / unit / GRID)) * GRID
+        c = chords.setdefault(q_on, {})
+        if s not in c or off > c[s][3]:
+            c[s] = (int(p), int(s), int(f), off / unit)
+    starts = sorted(chords)
+    events, t = [], 0
+    for i, q in enumerate(starts):
+        if q > t:
+            events.append((t, q - t, None))
+        own = max(q + GRID, int(np.ceil(max(n[3] for n in chords[q].values()) / GRID)) * GRID)
+        nxt = starts[i + 1] if i + 1 < len(starts) else None
+        end = own if nxt is None else (nxt if nxt - own < REST_MIN else min(own, nxt))
+        notes_q = sorted(((n[0], n[1], n[2]) for n in chords[q].values()), key=lambda n: n[1])
+        events.append((q, end - q, notes_q))
+        t = end
+    total = -(-t // MEASURE) * MEASURE if t else MEASURE
+    if total > t:
+        events.append((t, total - t, None))
+    return events
+
+
+NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+_TEMPLATES = {"maj": (0, 4, 7), "min": (0, 3, 7)}
+
+
+def chord_labels(events, span=MEASURE // 2):
+    """Her yarım ölçü için akor adı (majör / minör) tahmini.
+
+    Perde sınıfları süreyle ağırlıklandırılır, en pes nota ek ağırlık alır; şablon dışında
+    kalan notalar cezalandırılır. Yeterince net değilse ad yazılmaz. Ad sadece değiştiğinde
+    döner. Dönüş: {olay başlangıcı: (kök 0-11, "maj"/"min")}.
+    """
+    total = events[-1][0] + events[-1][1]
+    labels, last = {}, None
+    for a in range(0, total, span):
+        w = np.zeros(12)
+        first = None
+        for start, dur, ns in events:
+            if ns is None:
+                continue
+            ov = min(start + dur, a + span) - max(start, a)
+            if ov <= 0:
+                continue
+            if first is None and a <= start < a + span:
+                first = start
+            for p, _, _ in ns:
+                w[p % 12] += ov
+            w[min(n[0] for n in ns) % 12] += 0.5 * ov       # bas notası
+        if first is None or w.sum() == 0:
+            continue
+        w = w / w.sum()
+        best, score = None, 0.0
+        for root in range(12):
+            for kind, iv in _TEMPLATES.items():
+                inside = sum(w[(root + i) % 12] for i in iv)
+                sc = inside - (1 - inside) + 0.3 * w[root]
+                if w[root] > 0.1 and w[(root + iv[1]) % 12] + w[(root + 7) % 12] > 0.1 and sc > score:
+                    best, score = (root, kind), sc
+        if best and score > 0.4 and best != last:
+            labels[first] = best
+            last = best
+    return labels
+
+
+def chord_name(label):
+    root, kind = label
+    return NOTE_NAMES[root] + ("m" if kind == "min" else "")
 
 
 def split_measures(events):
@@ -136,13 +237,29 @@ def _attributes(tab, bpm):
     return "".join(a)
 
 
-def _part(measures, tab, bpm):
+def _harmony_xml(label, alphatab=False):
+    root, kind = label
+    step, alter = STEPS[root], ALTER[root]
+    if alphatab:
+        # alphaTab 1.3 root-alter'i okuyamıyor (diyez düşüyor); adı kind@text ile hazır veriyoruz
+        text = ("#" if alter else "") + ("m" if kind == "min" else "")
+        return (f"<harmony><root><root-step>{step}</root-step></root>"
+                f'<kind text="{text}">' + ("minor" if kind == "min" else "major") + "</kind></harmony>")
+    return ("<harmony><root><root-step>" + step + "</root-step>"
+            + (f"<root-alter>{alter}</root-alter>" if alter else "")
+            + "</root><kind>" + ("minor" if kind == "min" else "major") + "</kind></harmony>")
+
+
+def _part(measures, tab, bpm, labels=None, alphatab=False):
     out = []
     for i, meas in enumerate(measures, 1):
         x = [f'<measure number="{i}">']
         if i == 1:
             x.append(_attributes(tab, bpm))
+        pos = (i - 1) * MEASURE
         for d, notes, tie_start, tie_stop in meas:
+            if labels and not tie_stop and pos in labels:
+                x.append(_harmony_xml(labels[pos], alphatab))
             parts = decompose(d)
             for j, (units, typ, dot) in enumerate(parts):
                 if notes is None:
@@ -153,13 +270,25 @@ def _part(measures, tab, bpm):
                 tp = tie_stop or j > 0
                 for k, (p, s, f) in enumerate(notes):
                     x.append(_note_xml(p, s, f, units, typ, dot, k > 0, ts, tp, tab))
+            pos += d
         x.append("</measure>")
         out.append("".join(x))
     return "\n".join(out)
 
 
-def to_musicxml(notes, bpm, title="Transcription"):
-    measures = split_measures(quantize(notes, bpm))
+def prepare(notes, bpm, simple=True):
+    """(olaylar, kullanılan tempo, akor adları). simple=False eski ayrıntılı (16'lık) yazım."""
+    if not simple:
+        return quantize(notes, bpm), bpm, {}
+    bpm = fold_bpm(bpm)
+    events = quantize_simple(notes, bpm)
+    return events, bpm, chord_labels(events)
+
+
+def to_musicxml(notes, bpm, title="Transcription", simple=True, alphatab=False):
+    """alphatab=True: demodaki alphaTab çizimi için (akor adlarında diyez düzeltmesi)."""
+    events, bpm, labels = prepare(notes, bpm, simple)
+    measures = split_measures(events)
     t = escape(title)
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
             '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" '
@@ -170,26 +299,39 @@ def to_musicxml(notes, bpm, title="Transcription"):
             '<score-part id="P1"><part-name>Gitar</part-name></score-part>'
             '<score-part id="P2"><part-name>Tab</part-name></score-part>'
             "</part-list>\n"
-            f'<part id="P1">\n{_part(measures, False, bpm)}\n</part>\n'
-            f'<part id="P2">\n{_part(measures, True, bpm)}\n</part>\n'
+            f'<part id="P1">\n{_part(measures, False, bpm, labels, alphatab)}\n</part>\n'
+            f'<part id="P2">\n{_part(measures, True, bpm, labels, alphatab)}\n</part>\n'
             "</score-partwise>\n")
 
 
-def to_ascii(notes, bpm, measures_per_line=4):
-    """16'lık ızgarada düz metin tab. Her sütun bir 16'lık; perde 2 karakter."""
-    events = quantize(notes, bpm)
-    total = events[-1][0] + events[-1][1]
+def to_ascii(notes, bpm, measures_per_line=4, simple=True):
+    """Düz metin tab. Ayrıntılı: her sütun bir 16'lık. Sade: her sütun bir 8'lik ve
+    tabın üstünde akor adları."""
+    events, bpm, labels = prepare(notes, bpm, simple)
+    res = GRID if simple else 1                     # bir sütun kaç birim
+    total = (events[-1][0] + events[-1][1]) // res
     grid = [["--"] * total for _ in range(6)]
     for start, _, ns in events:
         for _, s, f in ns or []:
-            grid[s][start] = f"{f:<2d}".replace(" ", "-")
+            grid[s][start // res] = f"{f:<2d}".replace(" ", "-")
     names = ["E", "A", "D", "G", "B", "e"]
-    lines = [f"Tempo ~{round(bpm)} BPM, 4/4, her sütun bir 16'lık"]
-    step = measures_per_line * MEASURE
+    col = "8'lik" if simple else "16'lık"
+    lines = [f"Tempo ~{round(bpm)} BPM, 4/4, her sütun bir {col}"]
+    per_m = MEASURE // res
+    step = measures_per_line * per_m
     for a in range(0, total, step):
         lines.append("")
+        if labels:
+            row = [" "] * (2 + (2 * per_m + 1) * min(measures_per_line, -(-(total - a) // per_m)))
+            for st, lab in labels.items():
+                c = st // res
+                if a <= c < a + step:
+                    x = 2 + (c - a) * 2 + (c - a) // per_m
+                    name = chord_name(lab)
+                    row[x:x + len(name)] = list(name)
+            lines.append("".join(row).rstrip())
         for s in range(5, -1, -1):   # ince Mi üstte
-            row = "|".join("".join(grid[s][m:m + MEASURE])
-                           for m in range(a, min(a + step, total), MEASURE))
+            row = "|".join("".join(grid[s][m:m + per_m])
+                           for m in range(a, min(a + step, total), per_m))
             lines.append(f"{names[s]}|{row}|")
     return "\n".join(lines) + "\n"
