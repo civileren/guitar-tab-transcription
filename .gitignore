@@ -3,6 +3,7 @@ data/raw/*
 data/processed/*
 data/phone_real/raw/*
 data/phone_real/playlist.mp3
+data/musdb7/
 !data/**/.gitkeep
 *.npy
 *.npz

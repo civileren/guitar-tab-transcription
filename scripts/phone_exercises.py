@@ -139,7 +139,7 @@ def main():
         (OUT / f"{name}.txt").write_text(
             f"{title}  ({bpm} BPM, 4/4, her sütun bir sekizlik)\n\n{compact_tab(events)}",
             encoding="utf-8")
-        (OUT / f"{name}.musicxml").write_text(to_musicxml(notes, bpm, title), encoding="utf-8")
+        (OUT / f"{name}.musicxml").write_text(to_musicxml(notes, bpm, title, simple=False), encoding="utf-8")
         gt = {"title": title, "bpm": bpm, "notes": [
             {"onset": round(float(a), 4), "offset": round(float(b), 4),
              "string": int(si), "fret": int(fi), "pitch": int(pi)}
