@@ -1,18 +1,19 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gitar Tab Çıkarıcı</title>
+<title>Guitar Tab Transcription</title>
 <style>
   :root {
-    --bg: #f7f6f3; --panel: #ffffff; --text: #1d1d1b; --muted: #6b6a66;
-    --line: #e3e1dc; --accent: #b5562b; --accent-text: #ffffff; --error: #b3261e;
+    color-scheme: light dark;
+    --bg: #f1f4f3; --panel: #ffffff; --text: #16201d; --muted: #586762;
+    --line: #d5dedb; --accent: #17604c; --accent-text: #ffffff; --error: #b3261e;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #1b1a18; --panel: #242320; --text: #ecebe7; --muted: #a3a19b;
-      --line: #3a3834; --accent: #e07a4a; --accent-text: #1b1a18; --error: #f2b8b5;
+      --bg: #101614; --panel: #19211e; --text: #e8efec; --muted: #9aaba5;
+      --line: #2e3a36; --accent: #63c7a6; --accent-text: #0c1512; --error: #f2b8b5;
     }
   }
   * { box-sizing: border-box; }
@@ -24,14 +25,10 @@
   .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
   form { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; }
   label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
-  input[type=file] { color: var(--text); max-width: 100%; }
-  select { padding: 7px 8px; border: 1px solid var(--line); border-radius: 6px;
-           background: var(--bg); color: var(--text); font: inherit; }
-  select option { color: #000; }
-  label.check span { display: flex; align-items: center; gap: 6px; color: var(--text); }
-  label.check small { color: var(--muted); font-size: 12px; }
-  input[type=number] { width: 110px; padding: 7px 8px; border: 1px solid var(--line);
-                       border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; }
+  .pick { display: flex; align-items: center; gap: 10px; position: relative; min-height: 40px; font-size: 15px; color: var(--text); }
+  .pick input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+  .pick:focus-within .btn { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #fname { overflow-wrap: anywhere; }
   button, .btn { font: inherit; padding: 8px 16px; border-radius: 6px; border: 1px solid var(--line);
                  background: var(--panel); color: var(--text); cursor: pointer; text-decoration: none; }
   button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
@@ -39,11 +36,16 @@
   #status { margin: 16px 0 0; min-height: 1.5em; color: var(--muted); }
   #status.error { color: var(--error); }
   #result { display: none; margin-top: 24px; }
-  .bar { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin-bottom: 16px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; padding: 10px 0;
+         position: sticky; top: 0; z-index: 5; background: var(--bg); }
   .bar .group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .stats { color: var(--muted); font-size: 13px; }
   audio { height: 36px; max-width: 100%; }
-  #score { background: #fff; border-radius: 8px; border: 1px solid var(--line); min-height: 200px; overflow-x: auto; }
+  #sheet { position: relative; background: #fff; border-radius: 8px; border: 1px solid var(--line);
+           min-height: 200px; overflow: hidden; }
+  #cursor { position: absolute; left: 0; top: 0; width: 0; pointer-events: none; visibility: hidden; }
+  #cursor i { position: absolute; left: -1px; top: 0; width: 2px; height: 100%; background: #d8351f; opacity: .35; }
+  #cursor svg { position: absolute; left: -11px; top: 100%; width: 22px; height: 20px; fill: #d8351f; }
   details { margin-top: 16px; }
   summary { cursor: pointer; color: var(--muted); }
   pre { overflow-x: auto; font-size: 12px; line-height: 1.35; background: var(--bg);
@@ -53,54 +55,49 @@
 </head>
 <body>
 <main>
-  <h1>Gitar Tab Çıkarıcı</h1>
-  <p class="sub">Gitar kaydını yükleyin; model notaları ve her notanın hangi telde, hangi perdede çalındığını bulur.</p>
+  <h1>Guitar Tab Transcription</h1>
+  <p class="sub">Upload a guitar recording. The model finds the notes and which string and fret each one is played on.</p>
 
   <div class="panel">
     <form id="form">
-      <label>Kayıt (wav, mp3, flac, ogg, m4a · en fazla 5 dk)
-        <input type="file" id="file" accept="audio/*" required>
+      <label>Recording (wav, mp3, flac, ogg, m4a · up to 5 min)
+        <span class="pick"><span class="btn">Choose file</span><span id="fname">No file chosen</span>
+          <input type="file" id="file" accept="audio/*" title=""></span>
       </label>
-      <label>Tempo (BPM, boş = otomatik)
-        <input type="number" id="bpm" min="30" max="300" step="1" placeholder="otomatik">
-      </label>
-      <label>Ölçü
-        <select id="beats"><option value="auto">Otomatik</option><option value="4">4/4</option><option value="3">3/4</option></select>
-      </label>
-      <label class="check"><span><input type="checkbox" id="detailed"> Ayrıntılı ritim</span>
-        <small>16'lık, akor adı yok</small>
-      </label>
-      <button class="primary" id="go" type="submit">Tab çıkar</button>
-      <button type="button" id="example">Örnek kayıtla dene</button>
+      <button class="primary" id="go" type="submit">Create tab</button>
+      <button type="button" id="example">Try the example</button>
     </form>
     <p id="status"></p>
   </div>
 
   <section id="result">
-    <div class="bar">
+    <div class="bar" id="bar">
       <div class="group">
-        <button id="play" disabled>▶ Tabı çal</button>
-        <button id="stop" disabled>■ Durdur</button>
+        <button id="play" disabled>▶ Play tab</button>
+        <button id="stop" disabled>■ Stop</button>
       </div>
       <div class="group">
-        <span class="stats">Orijinal kayıt:</span>
+        <span class="stats">Original recording:</span>
         <audio id="orig" controls></audio>
       </div>
       <div class="group">
-        <a class="btn" id="dlxml" download>MusicXML indir</a>
-        <a class="btn" id="dltxt" download>Metin tab indir</a>
+        <a class="btn" id="dlxml" download>Download MusicXML</a>
+        <a class="btn" id="dltxt" download>Download text tab</a>
       </div>
     </div>
     <p class="stats" id="stats"></p>
-    <div id="score"></div>
+    <div id="sheet">
+      <div id="score"></div>
+      <div id="cursor"><i></i><svg viewBox="0 0 22 20" aria-hidden="true"><path d="M11 1 21 19H1z"/></svg></div>
+    </div>
     <details>
-      <summary>Düz metin tab</summary>
+      <summary>Plain text tab</summary>
       <pre id="ascii"></pre>
     </details>
-    <p class="note">Ritim 4/4 ve 16'lık ızgaraya yuvarlanır. Tempo yanlış (iki katı / yarısı) bulunursa tempoyu elle girip tekrar deneyin.
-      "Tabı çal", modelin bulduğu notaları sentezleyici ile çalar; orijinal kayıtla karşılaştırarak hataları duyabilirsiniz.</p>
-    <p class="note" id="exnote" hidden>Örnek kayıt: GuitarSet (Xi ve ark., 2018), 05_BN1-129-Eb_comp, ilk 20 sn, CC BY 4.0.
-      Bu kayıt modellerin bir kısmının eğitim verisindedir; sadece gösterim içindir.</p>
+    <p class="note">The rhythm is simplified so the tab is easier to read. "Play tab" plays the notes the model found
+      with a synthesizer; compare it with the original recording to hear the mistakes.</p>
+    <p class="note" id="exnote" hidden>Example recording: GuitarSet (Xi et al., 2018), 05_BN1-129-Eb_comp, first 20 s, CC BY 4.0.
+      Some of the models saw this recording in training; it is for demonstration only.</p>
   </section>
 </main>
 
@@ -108,7 +105,12 @@
 <script>
 const CDN = "https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.3.1/dist/";
 const $ = id => document.getElementById(id);
+const QUARTER = 960;                                // alphaTab'da bir dörtlük kaç tick
 let api = null, urls = [];
+let clock = { bpm: 120, offset: 0 };                // kayıttaki saniye -> kâğıttaki yer
+let beats = [], systems = [];                       // çizilen vuruşların sayfadaki yerleri
+let tick = 0, synth = null, playing = null;         // playing: null | "tab" | "orig"
+let shownSystem = -1;
 
 function setStatus(msg, error = false) {
   $("status").textContent = msg;
@@ -118,8 +120,10 @@ function setStatus(msg, error = false) {
 function makeApi() {
   if (api) api.destroy();
   $("score").innerHTML = "";
+  beats = []; systems = []; tick = 0; synth = null; playing = null;
+  $("cursor").style.visibility = "hidden";
   api = new alphaTab.AlphaTabApi($("score"), {
-    core: { fontDirectory: CDN + "font/", engine: "svg" },
+    core: { fontDirectory: CDN + "font/", engine: "svg", enableLazyLoading: false },
     display: { staveProfile: "ScoreTab", scale: 0.9 },
     player: { enablePlayer: true, soundFont: CDN + "soundfont/sonivox.sf2", scrollElement: $("score") },
   });
@@ -129,38 +133,116 @@ function makeApi() {
     api.renderTracks([t]);
   });
   api.playerReady.on(() => { $("play").disabled = false; $("stop").disabled = false; });
-  api.playerStateChanged.on(e => { $("play").textContent = e.state === 1 ? "❚❚ Duraklat" : "▶ Tabı çal"; });
-  api.error.on(e => setStatus("Çizim hatası: " + (e && e.message || e), true));
+  api.playerStateChanged.on(e => {
+    $("play").textContent = e.state === 1 ? "❚❚ Pause" : "▶ Play tab";
+    if (e.state === 1) { $("orig").pause(); start("tab"); }
+    else if (playing === "tab") playing = null;
+  });
+  api.playerPositionChanged.on(e => {
+    synth = { tick: e.currentTick, at: performance.now() };
+    if (!playing) { tick = synth.tick; place(false); }
+  });
+  api.postRenderFinished.on(mapBeats);
+  api.error.on(e => setStatus("Drawing error: " + (e && e.message || e), true));
+}
+
+// her vuruşun tick'ini ve sayfadaki yerini çıkarır; ok bu noktalar arasında kayar
+function mapBeats() {
+  const lookup = api.boundsLookup || api.renderer.boundsLookup;
+  const track = api.score.tracks[api.score.tracks.length - 1];
+  beats = []; systems = [];
+  for (const bar of track.staves[0].bars)
+    for (const beat of bar.voices[0].beats) {
+      const b = lookup.findBeat(beat);
+      if (!b) continue;
+      const m = b.barBounds.masterBarBounds.visualBounds;
+      let s = systems[systems.length - 1];
+      if (!s || Math.abs(s.top - m.y) > 5) systems.push(s = { top: m.y, bottom: m.y + m.h, right: 0 });
+      s.right = Math.max(s.right, m.x + m.w);
+      beats.push({ tick: beat.absolutePlaybackStart, x: b.visualBounds.x + b.visualBounds.w / 2,
+                   system: systems.length - 1 });
+    }
+  place(false);
+}
+
+// oku `tick` konumuna koyar
+function place(scroll) {
+  if (!beats.length) return;
+  let lo = 0, hi = beats.length - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (beats[mid].tick <= tick) lo = mid; else hi = mid - 1; }
+  const b = beats[lo], n = beats[lo + 1], s = systems[b.system];
+  const end = n ? n.tick : b.tick + QUARTER;
+  const to = n && n.system === b.system ? n.x : s.right;
+  const x = b.x + (to - b.x) * Math.min(1, Math.max(0, (tick - b.tick) / (end - b.tick)));
+  const c = $("cursor");
+  c.style.transform = `translate(${x}px, ${s.top}px)`;
+  c.style.height = (s.bottom - s.top + 6) + "px";
+  c.style.visibility = "visible";
+  if (scroll && b.system !== shownSystem) { shownSystem = b.system; reveal(s); }
+}
+
+// çalan satır ekranda değilse sayfayı oraya kaydırır
+function reveal(s) {
+  const y = $("score").getBoundingClientRect().top, bar = $("bar").offsetHeight;
+  if (y + s.top - 40 > bar && y + s.bottom + 30 < innerHeight) return;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  scrollBy({ top: y + s.top - bar - 48, behavior: calm ? "auto" : "smooth" });
+}
+
+function start(what) {
+  const idle = !playing;
+  playing = what; shownSystem = -1;
+  if (idle) requestAnimationFrame(frame);
+}
+
+const origTick = () => ($("orig").currentTime * clock.bpm / 60 + clock.offset) * QUARTER;
+
+function frame() {
+  if (!playing) return;
+  if (playing === "orig") tick = origTick();
+  else if (synth)   // konum bilgisi seyrek gelir, arası tempoya göre doldurulur
+    tick = synth.tick + Math.min(300, performance.now() - synth.at) / 60000 * Math.round(clock.bpm) * QUARTER;
+  place(true);
+  requestAnimationFrame(frame);
 }
 
 $("play").onclick = () => api && api.playPause();
-$("stop").onclick = () => api && api.stop();
+$("stop").onclick = () => {
+  $("orig").pause();
+  if (api) api.stop();
+  tick = 0; place(false);
+};
+$("orig").onplay = () => { if (api && playing === "tab") api.pause(); start("orig"); };
+$("orig").onpause = () => { if (playing === "orig") playing = null; };
+$("orig").onseeked = () => { if (playing !== "tab" && api) { tick = origTick(); place(false); } };
+
+$("file").onchange = () => { $("fname").textContent = $("file").files[0] ? $("file").files[0].name : "No file chosen"; };
 
 $("form").onsubmit = ev => {
   ev.preventDefault();
   const file = $("file").files[0];
   if (file) run(file, false);
+  else setStatus("Choose a recording first.", true);
 };
 
 $("example").onclick = async () => {
-  setStatus("Örnek kayıt yükleniyor…");
+  setStatus("Loading the example…");
   const name = "example_guitarset_05_BN1-129-Eb_comp.ogg";
   const blob = await (await fetch("/static/" + name)).blob();
   run(new File([blob], name, { type: "audio/ogg" }), true);
 };
 
 async function run(file, isExample) {
+  $("orig").pause();
+  if (api && playing === "tab") api.pause();
   $("exnote").hidden = !isExample;
   const fd = new FormData();
   fd.append("audio", file);
-  if ($("bpm").value) fd.append("bpm", $("bpm").value);
-  if ($("detailed").checked) fd.append("detailed", "1");
-  fd.append("beats", $("beats").value);
   $("go").disabled = true;
-  setStatus("İşleniyor… (30 saniyelik kayıt birkaç saniye sürer)");
+  setStatus("Processing… (a 30-second recording takes a few seconds)");
   try {
     const res = await fetch("/api/transcribe", { method: "POST", body: fd });
-    const data = await res.json().catch(() => ({ error: "Sunucu yanıtı okunamadı (" + res.status + ")" }));
+    const data = await res.json().catch(() => ({ error: "Could not read the server response (" + res.status + ")" }));
     if (!res.ok || data.error) throw new Error(data.error || res.status);
 
     urls.forEach(URL.revokeObjectURL);
@@ -171,15 +253,16 @@ async function run(file, isExample) {
     $("dlxml").href = xmlUrl; $("dlxml").download = data.title + ".musicxml";
     $("dltxt").href = txtUrl; $("dltxt").download = data.title + ".tab.txt";
     $("orig").src = audUrl;
+    clock = { bpm: data.score_bpm, offset: data.score_offset };
     $("ascii").textContent = data.ascii;
-    $("stats").textContent = `${data.n_notes} nota · ${data.duration} sn kayıt · tempo ${data.bpm} BPM · ölçü ${data.beats}/4${data.beats_auto ? " (otomatik)" : ""} · ${data.seconds} sn'de işlendi`;
+    $("stats").textContent = `${data.n_notes} notes · ${data.duration} s recording · processed in ${data.seconds} s`;
     $("result").style.display = "block";
     $("play").disabled = true; $("stop").disabled = true;
     makeApi();
     api.load(new TextEncoder().encode(data.musicxml_view));
     setStatus("");
   } catch (e) {
-    setStatus("Hata: " + e.message, true);
+    setStatus("Error: " + e.message, true);
   } finally {
     $("go").disabled = false;
   }

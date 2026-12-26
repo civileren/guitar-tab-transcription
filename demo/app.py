@@ -22,7 +22,8 @@ from flask import Flask, jsonify, request, send_from_directory
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
-from src.export.tab_export import detect_beats, estimate_bpm, fold_bpm, to_ascii, to_musicxml  # noqa: E402
+from src.export.tab_export import (GRID, UNITS_PER_BEAT, detect_beats, estimate_bpm, prepare,  # noqa: E402
+                                   to_ascii, to_musicxml)
 from src.transcribe import SR, load_models, transcribe  # noqa: E402
 from transcribe import default_model  # noqa: E402
 
@@ -53,11 +54,26 @@ def to_readable(path):
     if path.suffix.lower() in SF_FORMATS:
         return path
     if not shutil.which("ffmpeg"):
-        raise ValueError(f"{path.suffix} biçimi için ffmpeg gerekli; wav, mp3, flac ya da ogg yükleyin")
+        raise ValueError(f"{path.suffix} files need ffmpeg; upload wav, mp3, flac or ogg")
     out = path.with_suffix(".wav")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(path), "-ac", "1", str(out)],
                    check=True, timeout=120)
     return out
+
+
+def score_clock(notes, bpm, simple, beats):
+    """Kayıttaki saniyeyi nota kâğıdındaki yere çevirmek için (tempo, baştaki kaydırma).
+
+    kâğıttaki dörtlük = saniye * tempo / 60 + kaydırma. Kaydırma, ölçü çizgilerini hizalamak
+    için quantize_simple'ın başa eklediği es kadardır. Demodaki ok bununla ilerler.
+    """
+    events, bpm, _ = prepare(notes, bpm, simple, beats)
+    first = next((start for start, _, ns in events if ns), None)
+    if first is None:
+        return bpm, 0.0
+    grid = GRID if simple else 1
+    unit = 60.0 / bpm / UNITS_PER_BEAT
+    return bpm, (first - min(int(round(on / unit / grid)) * grid for on, _ in notes[0])) / UNITS_PER_BEAT
 
 
 @app.get("/")
@@ -69,7 +85,7 @@ def index():
 def api_transcribe():
     f = request.files.get("audio")
     if f is None or not f.filename:
-        return jsonify(error="Dosya seçilmedi"), 400
+        return jsonify(error="No file chosen"), 400
     bpm = request.form.get("bpm", type=float)
     simple = request.form.get("detailed") != "1"   # varsayılan: sade ritim + akor adları
     beats_req = request.form.get("beats", "auto")          # "auto", "3" ya da "4"
@@ -80,20 +96,26 @@ def api_transcribe():
             wav = to_readable(src)
             info = sf.info(str(wav))
             if info.duration > MAX_SECONDS:
-                return jsonify(error=f"Kayıt çok uzun ({info.duration:.0f} sn); en fazla {MAX_SECONDS} sn"), 400
+                return jsonify(error=f"The recording is too long ({info.duration:.0f} s); the limit is {MAX_SECONDS} s"), 400
             t0 = time.time()
             r = transcribe(wav, MODELS, DEVICE)
         except Exception as e:   # bozuk/okunamayan dosya; ayrıntı sadece sunucu günlüğüne
             app.logger.warning("işlenemedi: %s: %s", f.filename, e)
-            return jsonify(error="Dosya okunamadı. Bozuk olabilir ya da biçimi desteklenmiyor "
-                                 "(wav, mp3, flac, ogg, m4a deneyin)."), 400
+            return jsonify(error="Could not read the file. It may be damaged or in an unsupported format "
+                                 "(try wav, mp3, flac, ogg or m4a)."), 400
     if not bpm or not 30 <= bpm <= 300:
         bpm = estimate_bpm(r["y"], SR)
     beats = {"3": 3, "4": 4}.get(beats_req) or detect_beats(r["notes"], bpm)
     title = Path(f.filename).stem
+    # metin tabın ilk satırı Türkçe (komut satırıyla ortak); sayfa İngilizce olduğu için değiştirilir
+    text = to_ascii(r["notes"], bpm, simple=simple, beats=beats).split("\n", 1)[1]
+    text = f"Each column is {'an eighth' if simple else 'a sixteenth'} note\n" + text
+    score_bpm, offset = score_clock(r["notes"], bpm, simple, beats)
     return jsonify(
         title=title,
-        bpm=round(fold_bpm(bpm) if simple else bpm),
+        bpm=round(score_bpm),
+        score_bpm=score_bpm,
+        score_offset=offset,
         beats=beats,
         beats_auto=beats_req not in ("3", "4"),
         n_notes=int(len(r["notes"][0])),
@@ -101,7 +123,7 @@ def api_transcribe():
         duration=round(len(r["y"]) / SR, 1),
         musicxml=to_musicxml(r["notes"], bpm, title, simple=simple, beats=beats),
         musicxml_view=to_musicxml(r["notes"], bpm, title, simple=simple, alphatab=True, beats=beats),
-        ascii=to_ascii(r["notes"], bpm, simple=simple, beats=beats),
+        ascii=text,
     )
 
 
